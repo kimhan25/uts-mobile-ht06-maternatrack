@@ -58,6 +58,7 @@ class AlurCrudTest {
         // Daftar menampilkan catatan; buka detailnya
         compose.onNodeWithContentDescription("Riwayat").performClick()
         tunggu("1 waktu makan dicatat")
+        compose.onNodeWithText("1 catatan").assertExists()
         compose.onNode(hasText("Sarapan") and hasClickAction()).performScrollTo().performClick()
         tunggu("Detail Catatan")
         compose.onNodeWithText("1 porsi").assertExists()

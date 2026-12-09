@@ -7,10 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,7 +41,6 @@ import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
 
-/** Latar kartu putih standar dengan sudut besar. */
 /** Kartu standar: putih dengan garis tipis di atas latar putih, sudut besar, tanpa bayangan. */
 fun Modifier.kartu(): Modifier = fillMaxWidth()
     .background(MtColor.Surface, RoundedCornerShape(MtRadius.Lg))
@@ -206,31 +202,4 @@ fun DialogKonfirmasi(
             }
         }
     )
-}
-
-/** Baris berjarak rata untuk kumpulan petak statistik. */
-@Composable
-fun BarisPetak(content: @Composable RowScope.() -> Unit) {
-    // IntrinsicSize.Min menyamakan tinggi semua petak walaupun labelnya ada yang dua baris
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content
-    )
-}
-
-/** Petak statistik kecil: angka besar dan label di bawahnya. */
-@Composable
-fun PetakStatistik(nilai: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxHeight()
-            .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .semantics(mergeDescendants = true) {}
-    ) {
-        Text(nilai, style = judul(18), color = MtColor.Ink)
-        Spacer(Modifier.height(2.dp))
-        Text(label, style = isi(11, 700), color = MtColor.InkMuted)
-    }
 }

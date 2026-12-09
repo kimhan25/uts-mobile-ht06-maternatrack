@@ -133,7 +133,7 @@ class RekapTest {
             catat(1, WaktuMakan.SARAPAN, POKOK, SAYUR, HEWANI, NABATI, suplemen = true)
         )
         val pesan = rekapMingguan(hariIni, catatan, adaArahanSuplemen = true).pesan
-        assertEquals("Makanan pokok tercatat 2 hari minggu ini. Buah bisa ditambah lagi!", pesan)
+        assertEquals("Makanan pokok tercatat di 2 dari 2 hari. Buah bisa ditambah lagi!", pesan)
     }
 
     @Test

@@ -126,7 +126,7 @@ fun pesanMingguan(harian: List<RingkasanHarian>, adaArahanSuplemen: Boolean): St
     if (tersedikit.second == harian.size) {
         return "Semua kelompok tercatat di setiap hari yang dicatat. Pertahankan, Bunda!"
     }
-    val depan = "${terbanyak.first.label} tercatat ${terbanyak.second} hari minggu ini."
+    val depan = "${terbanyak.first.label} tercatat di ${terbanyak.second} dari ${harian.size} hari."
     // Suplemen tidak disarankan "ditambah"; cukup diingatkan sesuai arahan nakes
     val belakang = if (tersedikit.first == KomponenGizi.SUPLEMEN) {
         "Jangan lupa suplemen sesuai arahan nakes."

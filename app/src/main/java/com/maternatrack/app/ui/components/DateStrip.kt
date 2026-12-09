@@ -25,15 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,9 +49,7 @@ import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /**
  * Field tanggal: strip 7 hari terakhir + tombol bulan yang membuka DatePickerDialog.
@@ -151,9 +142,12 @@ fun DateStrip(
     }
 
     if (dialogTerbuka) {
-        DialogTanggal(
-            awal = terpilih,
-            hariIni = hariIni,
+        DialogKalender(
+            judulDialog = "Pilih tanggal makan",
+            teksKonfirmasi = "Pilih",
+            awal = hariIni.minusDays(HARI_MUNDUR_MAKS),
+            akhir = hariIni,
+            terpilih = terpilih,
             onPilih = { onPilih(it); dialogTerbuka = false },
             onTutup = { dialogTerbuka = false }
         )
@@ -206,68 +200,5 @@ private fun Legenda(warna: Color, label: String) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(warna))
         Spacer(Modifier.width(6.dp))
         Text(label, style = isi(11, 700), color = MtColor.InkMuted)
-    }
-}
-
-// DatePicker bekerja dengan milidetik UTC, jadi tanggal dikonversi bolak-balik
-private fun LocalDate.keMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-private fun Long.keTanggal() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DialogTanggal(
-    awal: LocalDate,
-    hariIni: LocalDate,
-    onPilih: (LocalDate) -> Unit,
-    onTutup: () -> Unit
-) {
-    val paling = hariIni.minusDays(HARI_MUNDUR_MAKS)
-    val batasAwal = paling.keMillis()
-    val batasAkhir = hariIni.keMillis()
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = awal.keMillis(),
-        yearRange = paling.year..hariIni.year,
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in batasAwal..batasAkhir
-            override fun isSelectableYear(year: Int) = year in paling.year..hariIni.year
-        }
-    )
-    val warna = DatePickerDefaults.colors(containerColor = MtColor.Surface)
-    DatePickerDialog(
-        onDismissRequest = onTutup,
-        confirmButton = {
-            TextButton(onClick = { state.selectedDateMillis?.let { onPilih(it.keTanggal()) } ?: onTutup() }) {
-                Text("Pilih", style = isi(14, 800), color = MtColor.Primary)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onTutup) {
-                Text("Batal", style = isi(14, 800), color = MtColor.InkMuted)
-            }
-        },
-        colors = warna
-    ) {
-        // Judul dan tanggal terpilih ditulis sendiri agar tetap berbahasa Indonesia
-        DatePicker(
-            state = state,
-            colors = warna,
-            showModeToggle = false,
-            title = {
-                Text(
-                    "Pilih tanggal makan",
-                    style = isi(13, 700),
-                    color = MtColor.InkMuted,
-                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
-                )
-            },
-            headline = {
-                Text(
-                    state.selectedDateMillis?.let { formatPanjang(it.keTanggal()) } ?: "-",
-                    style = judul(24),
-                    color = MtColor.Ink,
-                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp)
-                )
-            }
-        )
     }
 }

@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,11 +40,10 @@ import com.maternatrack.app.logic.RekapMingguan
 import com.maternatrack.app.logic.formatPanjang
 import com.maternatrack.app.logic.formatRentang
 import com.maternatrack.app.logic.labelMinggu
-import com.maternatrack.app.ui.components.BarisPetak
-import com.maternatrack.app.ui.components.PetakStatistik
 import com.maternatrack.app.ui.components.TombolBulatGaris
 import com.maternatrack.app.ui.components.kartu
 import com.maternatrack.app.ui.theme.MtColor
+import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
 import com.maternatrack.app.ui.theme.warnaProgres
@@ -51,8 +52,8 @@ import java.time.LocalDate
 private val TinggiBatang = 100.dp
 
 /**
- * Rekap mingguan: navigasi minggu (filter tanggal), grafik batang kelengkapan per hari,
- * tiga petak ringkasan, dan satu kalimat penyemangat.
+ * Rekap mingguan: navigasi minggu dan kalender (filter tanggal), grafik batang kelengkapan
+ * per hari, dan satu kalimat penyemangat.
  */
 @Composable
 fun KartuMingguan(
@@ -64,7 +65,8 @@ fun KartuMingguan(
     bisaMaju: Boolean,
     onMundur: () -> Unit,
     onMaju: () -> Unit,
-    onPilihTanggal: (LocalDate) -> Unit
+    onPilihTanggal: (LocalDate) -> Unit,
+    onBukaKalender: () -> Unit
 ) {
     Column(
         Modifier
@@ -78,8 +80,21 @@ fun KartuMingguan(
                 aktif = bisaMundur,
                 onKlik = onMundur
             )
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(formatRentang(rekap.awal, rekap.akhir), style = judul(16), color = MtColor.Ink)
+            // Judul rentang sekaligus tombol kalender untuk melompat ke tanggal mana pun
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 6.dp)
+                    .clip(RoundedCornerShape(MtRadius.Sm))
+                    .clickable(role = Role.Button, onClickLabel = "Pilih tanggal", onClick = onBukaKalender)
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatRentang(rekap.awal, rekap.akhir), style = judul(16), color = MtColor.Ink)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.CalendarMonth, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
+                }
                 Text(labelMinggu(mundur), style = isi(12, 700), color = MtColor.InkMuted)
             }
             TombolBulatGaris(
@@ -99,12 +114,6 @@ fun KartuMingguan(
                     onKlik = { onPilihTanggal(h.tanggal) }
                 )
             }
-        }
-        Spasi()
-        BarisPetak {
-            PetakStatistik(rekap.rataRata?.let { "$it%" } ?: "–", "Rata-rata isi", Modifier.weight(1f))
-            PetakStatistik("${rekap.hariTercatat}/${rekap.hari.size}", "Hari tercatat", Modifier.weight(1f))
-            PetakStatistik("${rekap.hariLengkap}", "Hari lengkap", Modifier.weight(1f))
         }
         val pesan = rekap.pesan
         if (pesan != null) {

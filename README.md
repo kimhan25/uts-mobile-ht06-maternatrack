@@ -26,14 +26,15 @@ Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, say
 
 | Layar | Isi |
 |---|---|
-| **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok), tombol "Catat …" yang memilih waktu makan berikutnya, **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
-| **Riwayat** (daftar) | Grafik batang kelengkapan 7 hari dan pesan mingguan. **Filter tanggal**: panah minggu, ketuk batang untuk satu tanggal, atau pilih tanggal mana pun dari kalender. **Filter status**: Semua, Lengkap, Belum lengkap. Jumlah catatan yang tampil, `LazyColumn` kartu per hari, tombol "Lihat minggu sebelumnya" di akhir daftar, empty state, ketuk waktu makan untuk Detail, "Lihat detail" untuk rincian hari |
+| **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok), tombol "Catat Makan" (form otomatis memilih waktu makan berikutnya, tetapi tanggal dan waktu makan tetap bisa diganti), **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
+| **Riwayat** (daftar) | Grafik batang kelengkapan per minggu (panah untuk minggu lain) dan pesan mingguan. Di bawahnya **seluruh catatan** dari yang terbaru, dikelompokkan per bulan dengan judul bulan yang menempel saat digulir beserta jumlah catatannya. **Filter tanggal**: ketuk batang grafik atau tombol "Pilih tanggal" (kalender). **Filter status**: Semua, Lengkap, Belum lengkap. Ketuk kepala kartu untuk rincian hari, ketuk baris waktu makan untuk Detail, empty state |
 | **Form tambah/ubah** | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita. Validasi dengan pesan di bawah field. Mode ubah memuat data lama. Batal meminta konfirmasi jika ada perubahan |
 | **Detail** | Seluruh informasi satu catatan, kelengkapan hari itu, waktu dicatat/diubah, tombol Ubah dan Hapus (dialog konfirmasi) |
 | **Edukasi** | Materi unggulan yang menyesuaikan komponen paling sering terlewat, filter kategori, 7 materi singkat |
-| Profil Bunda | Arahan suplemen dari nakes (tersimpan) dan informasi aplikasi |
+| Profil Bunda | Nama panggilan (dipakai di sapaan Beranda), hari perkiraan lahir (HPL) dengan usia kehamilan dan bilah trimester, arahan suplemen dari nakes, informasi aplikasi; semua tersimpan |
 | Umpan balik | Toast "Sarapan tercatat" / "Makan siang diperbarui" / "Makan siang dihapus" + Urungkan, pop-up "Hebat, Bunda!" saat hari ini lengkap |
-| Navbar | Tiga tab dan logo Profil; kapsul penanda tab aktif bergeser ke tab tujuan, navbar bersembunyi saat menggulir ke bawah |
+| Navigasi tab | Beranda, Riwayat, dan Edukasi bisa digeser ke samping (pager) atau dipilih di navbar. Kapsul penanda tab mengikuti jari saat digeser; ikon profil membuka Profil Bunda. Navbar bersembunyi saat menggulir ke bawah dan muncul lagi di puncak atau akhir daftar |
+| Sentuhan | Semua kartu dan baris yang bisa diketuk memberi riak dan sedikit mengecil saat ditekan |
 
 ## Teknologi dan arsitektur
 
@@ -108,7 +109,7 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk
-./gradlew testDebugUnitTest            # 54 unit test
+./gradlew testDebugUnitTest            # 58 unit test
 ./gradlew connectedDebugAndroidTest    # 11 instrumented test (mengosongkan database aplikasi di perangkat)
 ./gradlew installDebug                 # pasang build debug (berisi data simulasi)
 ./gradlew installDebug -PisiDataSimulasi=false   # pasang tanpa data simulasi (database kosong)
@@ -116,8 +117,8 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 
 ## Hasil uji
 
-- 16 skenario pengujian minimum + 13 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
-- 54 unit test dan 11 instrumented test (7 DAO Room, 3 seed data simulasi, 1 alur CRUD end-to-end): semua **lulus**.
+- 16 skenario pengujian minimum + 15 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
+- 58 unit test dan 11 instrumented test (7 DAO Room, 3 seed data simulasi, 1 alur CRUD end-to-end): semua **lulus**.
 
 ## Screenshot
 
@@ -129,8 +130,8 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 | Validasi input kosong | Porsi berisi huruf | Data tersimpan |
 | ![Dashboard](docs/uas/screenshots/09-dashboard-terisi.png) | ![Rekap](docs/uas/screenshots/25-rekap-7-hari.png) | ![Riwayat](docs/uas/screenshots/10-riwayat.png) |
 | Dashboard | Rekap 7 hari | Riwayat mingguan |
-| ![Filter](docs/uas/screenshots/12-filter-tanggal.png) | ![Kalender](docs/uas/screenshots/08-kalender.png) | ![Minggu sebelumnya](docs/uas/screenshots/27-minggu-sebelumnya.png) |
-| Filter satu tanggal | Pilih tanggal dari kalender | Minggu sebelumnya |
+| ![Per bulan](docs/uas/screenshots/27-riwayat-per-bulan.png) | ![Kalender](docs/uas/screenshots/08-kalender.png) | ![Profil](docs/uas/screenshots/07-profil.png) |
+| Semua catatan per bulan | Pilih tanggal dari kalender | Profil Bunda |
 | ![Detail](docs/uas/screenshots/14-detail.png) | ![Form ubah](docs/uas/screenshots/15-form-ubah.png) | ![Dialog hapus](docs/uas/screenshots/18-dialog-hapus.png) |
 | Detail | Form ubah memuat data lama | Konfirmasi hapus |
 | ![Dihapus](docs/uas/screenshots/19-toast-dihapus.png) | ![Edukasi](docs/uas/screenshots/20-edukasi.png) | ![Materi](docs/uas/screenshots/21-materi.png) |

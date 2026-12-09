@@ -6,31 +6,31 @@ Desain visual mengikuti file pen.dev [`docs/design/maternatrack.pen`](../design/
 
 | No | Layar | Rute | Komponen |
 |---|---|---|---|
-| 1 | Dashboard edukasi maternal | `Rute.Beranda` | Nama dan deskripsi aplikasi, sapaan, Piring hari ini, tombol "Catat …", Rekap 7 Hari (cincin persentase checklist, jumlah komponen tercatat, grid komponen × tanggal, komponen paling sering terlewat, tautan "Lihat N catatan"), kartu Tahukah Bunda, tautan ke Edukasi |
-| 2 | Daftar checklist harian | `Rute.Riwayat` | Kartu mingguan (navigasi minggu, judul rentang yang membuka kalender, grafik batang, pesan mingguan), jumlah catatan, chip filter status, `LazyColumn` kartu per hari, tombol "Lihat minggu sebelumnya", empty state, akses ke Detail dan rincian hari |
+| 1 | Dashboard edukasi maternal | `Rute.Utama`, halaman 1 | Nama dan deskripsi aplikasi, sapaan dengan nama panggilan, Piring hari ini, tombol "Catat Makan", Rekap 7 Hari (cincin persentase checklist, jumlah komponen tercatat, grid komponen × tanggal, komponen paling sering terlewat, tautan "Lihat N catatan"), kartu Tahukah Bunda, tautan ke Edukasi |
+| 2 | Daftar checklist harian | `Rute.Utama`, halaman 2 | Kartu mingguan (navigasi minggu, grafik batang, pesan mingguan), tombol "Pilih tanggal", chip filter status, `LazyColumn` seluruh catatan dengan judul bulan menempel (`stickyHeader`) dan jumlah catatan per bulan, empty state, akses ke Detail dan rincian hari |
 | 3 | Form tambah/ubah | `Rute.Form(id)` | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita; validasi dan pesan kesalahan; tombol Batal dan Simpan; memuat data lama saat ubah |
 | 4 | Detail checklist | `Rute.Detail(id)` | Waktu makan, tanggal, 5 kelompok + porsi, status suplemen, cerita, kelengkapan hari itu, waktu dicatat/diubah; tombol Ubah dan Hapus (dialog konfirmasi) |
-| 5 | Edukasi | `Rute.Edukasi` | Materi unggulan, filter kategori, daftar materi |
+| 5 | Edukasi | `Rute.Utama`, halaman 3 | Materi unggulan, filter kategori, daftar materi |
 | 6 | Materi | `Rute.Materi(id)` | Isi satu materi dan batas keselamatan |
 
-Lembar bawah dan dialog (bukan rute): **Profil Bunda** (arahan suplemen, info aplikasi), **Rincian hari** (total porsi per kelompok, kartu per waktu makan), dan **Kalender** (`DialogKalender`, dipakai bersama oleh form dan Riwayat, selalu berbahasa Indonesia).
+Lembar bawah dan dialog (bukan rute): **Profil Bunda** (nama panggilan, HPL dan usia kehamilan, arahan suplemen, info aplikasi), **Rincian hari** (total porsi per kelompok, kartu per waktu makan), dan **Kalender** (`DialogKalender`, dipakai bersama oleh form dan Riwayat, selalu berbahasa Indonesia).
 
 ## Alur navigasi
 
 ```mermaid
 flowchart LR
-    subgraph Tab[Navbar]
+    subgraph Tab[Rute.Utama: pager, geser atau navbar]
         B[Dashboard]
         R[Riwayat]
         E[Edukasi]
     end
-    B -- Catat ... --> F[Form tambah]
+    B -- Catat Makan --> F[Form tambah]
     B -- Lihat N catatan --> R
     B -- Paling sering terlewat --> M[Materi]
     B -- Lihat materi --> E
     R -- ketuk waktu makan --> D[Detail]
-    R -- Lihat detail --> S((Rincian hari))
-    R -- judul rentang --> K((Kalender))
+    R -- kepala kartu --> S((Rincian hari))
+    R -- Pilih tanggal --> K((Kalender))
     K -- Tampilkan --> R
     S -- ketuk waktu makan --> D
     R -- empty state --> F
@@ -39,12 +39,12 @@ flowchart LR
     F -- Simpan --> B
     FU -- Simpan --> D
     E --> M
-    B & R & E -- logo --> P((Profil Bunda))
+    B & R & E -- ikon profil --> P((Profil Bunda))
 ```
 
-- Tab berpindah dengan `popUpTo(startDestination) { saveState = true }`, `launchSingleTop`, dan `restoreState`, sehingga posisi gulir dan filter Riwayat tetap saat pindah tab, dan tombol back dari tab mana pun kembali ke Dashboard.
+- NavHost punya empat tujuan: `Utama`, `Form(id)`, `Detail(id)`, dan `Materi(id)`. `Utama` berisi `HorizontalPager` tiga halaman (Dashboard, Riwayat, Edukasi) sehingga tab bisa digeser ke samping seperti aplikasi ponsel pada umumnya. Posisi gulir dan filter tiap halaman tetap saat berpindah, dan tombol back dari Riwayat atau Edukasi kembali ke Dashboard dulu.
 - Form, Detail, dan Materi masuk dengan animasi geser; navbar disembunyikan di layar-layar ini.
-- Kapsul penanda tab aktif bergeser ke tab tujuan dengan dua pegas: tepi depan lebih cepat dari tepi belakang, sehingga kapsul sedikit memanjang lalu kembali. Navbar bersembunyi saat menggulir ke bawah dan selalu tampil di puncak daftar.
+- Kapsul penanda tab membaca posisi pager (termasuk pecahan saat digeser), jadi ikut bergerak bersama jari dan sedikit memanjang di antara dua tab; warna ikon berpindah bertahap. Navbar bersembunyi saat menggulir ke bawah dan selalu tampil di puncak dan akhir daftar.
 - Hasil simpan dikirim kembali ke `MaternaTrackApp` untuk menampilkan toast atau pop-up hari lengkap; hapus dijalankan oleh `AppViewModel` supaya tidak ikut batal saat layar Detail ditutup.
 
 ## Rancangan database
@@ -87,7 +87,7 @@ Database `maternatrack.db`, versi 1, skema diekspor ke [`app/schemas`](../../app
 
 **Data simulasi (seed).** `MaternaTrackDatabase.buat()` memasang `RoomDatabase.Callback`. Di `onCreate`, yang hanya berjalan sekali saat file database dibuat, callback memasukkan sekitar 270 baris dari `dataSimulasi()` (90 hari terakhir, menu sehari-hari dengan benih acak tetap) di dalam transaksi pembuatan tabel. Database yang sudah berisi data pengguna tidak pernah disentuh. Seed bisa dimatikan lewat properti Gradle `-PisiDataSimulasi=false` (`BuildConfig.ISI_DATA_SIMULASI`).
 
-Pengaturan "arahan suplemen" hanya satu nilai, jadi disimpan di SharedPreferences (`PengaturanRepository`), bukan tabel.
+Pengaturan Profil (arahan suplemen, nama panggilan, HPL) hanya beberapa nilai tunggal, jadi disimpan di SharedPreferences (`PengaturanRepository`), bukan tabel. Usia kehamilan dihitung dari HPL oleh `logic/Kehamilan.kt` (280 hari, trimester 1 sampai minggu ke-13, trimester 2 minggu ke-14 sampai 27, trimester 3 mulai minggu ke-28).
 
 ## Arsitektur
 

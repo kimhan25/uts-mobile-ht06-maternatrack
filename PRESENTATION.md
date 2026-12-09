@@ -21,14 +21,15 @@ Urutan mengikuti `docs/uas/test-cases.md`:
 Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (database kosong), satu dipasang biasa (data simulasi 90 hari).
 
 1. Database kosong: Dashboard dan empty state Riwayat (uji 1, 2).
-2. Catat Sarapan: Simpan kosong → pesan kesalahan; porsi "a", "-1", "9" ditolak (uji 4, 6, 7, 8).
+2. Catat Makan: Simpan kosong → pesan kesalahan; porsi "a", "-1", "9" ditolak (uji 4, 6, 7, 8).
 3. Isi valid lalu simpan: toast, Dashboard dan rekap berubah (uji 5).
 4. Pindah ke perangkat berdata simulasi. Dashboard: Rekap 7 Hari 83%, 35/42 komponen, grid komponen × tanggal, paling sering terlewat Lauk nabati → Baca materi (uji 15, 23).
 5. "Lihat 23 catatan" → Riwayat: grafik mingguan, chip Lengkap, ketuk batang 29 (uji 3, 14).
-6. Ketuk judul rentang → kalender → 14 Oktober; lalu "Lihat minggu sebelumnya" di akhir daftar (uji 20, 22).
-7. Lihat detail 29 Nov → Siang → Detail → Ubah → tambah Buah → Simpan Perubahan (uji 9, 10, 11, 21).
+6. Gulir Riwayat: judul bulan menempel; "Pilih tanggal" → kalender → 14 Oktober; geser ke samping untuk pindah tab (uji 20, 22, 30).
+7. Ketuk kepala kartu 29 Nov (rincian hari) → Siang → Detail → Ubah → tambah Buah → Simpan Perubahan (uji 9, 10, 11, 21).
 8. Hapus → Batal, lalu Hapus → Hapus, lalu Urungkan (uji 12, 13, 17).
-9. Tutup paksa aplikasi dan buka lagi: data tetap ada (uji 16).
+9. Profil: isi nama panggilan dan HPL, lihat sapaan berubah di Beranda (uji 31).
+10. Tutup paksa aplikasi dan buka lagi: data tetap ada (uji 16).
 
 ## 4. Penjelasan kode (4 menit)
 
@@ -38,16 +39,16 @@ Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (
 | DAO | `data/MaternalNutritionDao.kt` | `@Insert`, `@Update`, `@Delete`, `@Query` read all / by id / rentang, `Flow` |
 | Database | `data/MaternaTrackDatabase.kt`, `data/Converters.kt` | `@Database`, `@TypeConverters` (LocalDate ↔ epoch day), seed data simulasi di `RoomDatabase.Callback.onCreate` |
 | Repository | `data/CatatanRepository.kt`, `data/Pemetaan.kt` | Pemetaan Entity ↔ model, urutan waktu makan |
-| Navigasi | `ui/navigasi/Rute.kt`, `ui/MaternaTrackApp.kt` | Rute `@Serializable`, `NavHost`, `composable<Rute.Detail>`, `toRoute()`, perpindahan tab |
+| Navigasi | `ui/navigasi/Rute.kt`, `ui/MaternaTrackApp.kt`, `ui/components/FloatingNavBar.kt` | Rute `@Serializable`, `NavHost`, `composable<Rute.Detail>`, `toRoute()`, `HorizontalPager` tiga tab, navbar yang mengikuti posisi pager |
 | ViewModel | `ui/form/FormViewModel.kt` | Mode tambah/ubah dari argumen rute, pemuatan data lama, `simpan()` |
 | Filter | `ui/riwayat/RiwayatViewModel.kt`, `logic/Rekap.kt` | `flatMapLatest` + query `BETWEEN`, `FilterStatus.cocok`, `lompatKeTanggal` dari kalender |
 | Rekap | `logic/Rekap.kt`, `ui/beranda/BerandaScreen.kt` | `rekapCatatan` (7 hari, grid `BarisKomponen`), `komponenTerlewat`, `rekapMingguan` |
 | Hapus + konfirmasi | `ui/detail/DetailScreen.kt`, `ui/AppViewModel.kt` | `DialogKonfirmasi`, hapus di ViewModel aplikasi, Urungkan |
-| Test | `app/src/test/`, `app/src/androidTest/` | 54 unit test, DAO test dengan database in-memory, test seed, alur CRUD UI |
+| Test | `app/src/test/`, `app/src/androidTest/` | 58 unit test, DAO test dengan database in-memory, test seed, alur CRUD UI |
 
 ## 5. Penutup (1 menit)
 
-- Semua 16 skenario minimum dan 13 skenario tambahan lulus; 14 defect ditemukan dan diperbaiki.
+- Semua 16 skenario minimum dan 15 skenario tambahan lulus; 19 defect ditemukan dan diperbaiki.
 - Batasan: arahan suplemen berlaku untuk semua hari, catatan baru dibatasi 7 hari terakhir.
 
 ## Persiapan live modification

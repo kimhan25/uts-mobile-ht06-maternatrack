@@ -7,7 +7,7 @@ Desain visual mengikuti file pen.dev [`docs/design/maternatrack.pen`](../design/
 | No | Layar | Rute | Komponen |
 |---|---|---|---|
 | 1 | Dashboard edukasi maternal | `Rute.Utama`, halaman 1 | Nama dan deskripsi aplikasi, sapaan dengan nama panggilan, Piring hari ini, tombol "Catat Makan", Rekap 7 Hari (cincin persentase checklist, jumlah komponen tercatat, grid komponen × tanggal, komponen paling sering terlewat, tautan "Lihat N catatan"), kartu Tahukah Bunda, tautan ke Edukasi |
-| 2 | Daftar checklist harian | `Rute.Utama`, halaman 2 | Kartu mingguan (navigasi minggu, grafik batang, pesan mingguan), tombol "Pilih tanggal", chip filter status, `LazyColumn` seluruh catatan dengan judul bulan menempel (`stickyHeader`) dan jumlah catatan per bulan, isi tiap waktu makan (chip kelompok + porsi, suplemen, cerita) langsung di kartu hari, empty state, akses ke Detail |
+| 2 | Daftar checklist harian | `Rute.Utama`, halaman 2 | Kartu mingguan (navigasi minggu, grafik batang, pesan mingguan), tombol urutan Terbaru/Terlama, chip filter status, chip Tanggal (kalender) dan Ada cerita, `LazyColumn` seluruh catatan dengan judul bulan menempel (`stickyHeader`) yang bisa dibuka/ditutup, kartu hari berisi ilustrasi isi piring dan kutipan cerita tiap waktu makan, empty state, akses ke Detail |
 | 3 | Form tambah/ubah | `Rute.Form(id)` | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita; validasi dan pesan kesalahan; tombol Batal dan Simpan; memuat data lama saat ubah |
 | 4 | Detail checklist | `Rute.Detail(id)` | Waktu makan, tanggal, 5 kelompok + porsi, status suplemen, cerita, kelengkapan hari itu, waktu dicatat/diubah; tombol Ubah dan Hapus (dialog konfirmasi) |
 | 5 | Edukasi | `Rute.Utama`, halaman 3 | Materi unggulan, filter kategori, daftar materi |
@@ -29,7 +29,7 @@ flowchart LR
     B -- Paling sering terlewat --> M[Materi]
     B -- Lihat materi --> E
     R -- ketuk waktu makan --> D[Detail]
-    R -- Pilih tanggal --> K((Kalender))
+    R -- chip Tanggal --> K((Kalender))
     K -- ketuk tanggal --> R
     R -- empty state --> F
     D -- Ubah Catatan --> FU[Form ubah]
@@ -43,6 +43,7 @@ flowchart LR
 - NavHost punya empat tujuan: `Utama`, `Form(id)`, `Detail(id)`, dan `Materi(id)`. `Utama` berisi `HorizontalPager` tiga halaman (Dashboard, Riwayat, Edukasi) sehingga tab bisa digeser ke samping seperti aplikasi ponsel pada umumnya. Posisi gulir dan filter tiap halaman tetap saat berpindah, dan tombol back dari Riwayat atau Edukasi kembali ke Dashboard dulu.
 - Form, Detail, dan Materi masuk dengan animasi geser; navbar disembunyikan di layar-layar ini.
 - Kapsul penanda tab membaca posisi pager (termasuk pecahan saat digeser), jadi ikut bergerak bersama jari dan sedikit memanjang di antara dua tab; warna ikon berpindah bertahap. Navbar bersembunyi saat menggulir ke bawah dan selalu tampil di puncak dan akhir daftar.
+- Susunan daftar Riwayat (filter status, filter cerita, urutan, kelompok bulan) dihitung oleh fungsi murni `susunRiwayat` di `logic/SusunRiwayat.kt` sehingga bisa diuji tanpa emulator.
 - Hasil simpan dikirim kembali ke `MaternaTrackApp` untuk menampilkan toast atau pop-up hari lengkap; hapus dijalankan oleh `AppViewModel` supaya tidak ikut batal saat layar Detail ditutup.
 
 ## Rancangan database

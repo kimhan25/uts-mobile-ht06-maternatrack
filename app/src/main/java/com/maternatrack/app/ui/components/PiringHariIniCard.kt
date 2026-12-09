@@ -33,8 +33,7 @@ import com.maternatrack.app.ui.theme.judul
 fun PiringHariIniCard(ringkasan: RingkasanHarian, adaArahanSuplemen: Boolean, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .fillMaxWidth()
-            .background(MtColor.Surface, RoundedCornerShape(MtRadius.Lg))
+            .kartu()
             .padding(horizontal = 16.dp, vertical = 18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

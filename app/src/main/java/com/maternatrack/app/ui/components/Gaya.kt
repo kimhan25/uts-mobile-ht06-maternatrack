@@ -3,6 +3,8 @@ package com.maternatrack.app.ui.components
 import androidx.compose.ui.graphics.Color
 import com.maternatrack.app.R
 import com.maternatrack.app.model.KelompokMakanan
+import com.maternatrack.app.model.KomponenGizi
+import com.maternatrack.app.model.StatusHarian
 import com.maternatrack.app.model.WaktuMakan
 import com.maternatrack.app.ui.theme.MtColor
 
@@ -53,6 +55,15 @@ val WaktuMakan.namaLengkap: String
         WaktuMakan.CAMILAN -> "Camilan"
     }
 
+/** Nama untuk tombol, misalnya "Catat Makan Siang". */
+val WaktuMakan.namaJudul: String
+    get() = when (this) {
+        WaktuMakan.SARAPAN -> "Sarapan"
+        WaktuMakan.SIANG -> "Makan Siang"
+        WaktuMakan.MALAM -> "Makan Malam"
+        WaktuMakan.CAMILAN -> "Camilan"
+    }
+
 val WaktuMakan.warna: WarnaKategori
     get() = when (this) {
         WaktuMakan.SARAPAN -> Peach
@@ -67,3 +78,15 @@ object Suplemen {
     val GAMBAR = R.drawable.art_suplemen
     val warna = Sky
 }
+
+val KomponenGizi.gambar: Int get() = kelompok?.gambar ?: Suplemen.GAMBAR
+val KomponenGizi.warna: WarnaKategori get() = kelompok?.warna ?: Suplemen.warna
+
+/** Label pendek chip status di kartu hari. */
+val StatusHarian.labelChip: String
+    get() = when (this) {
+        StatusHarian.MULAI -> "Mulai"
+        StatusHarian.KURANG -> "Yuk lengkapi"
+        StatusHarian.HAMPIR -> "Sedikit lagi"
+        StatusHarian.LENGKAP -> "Hebat!"
+    }

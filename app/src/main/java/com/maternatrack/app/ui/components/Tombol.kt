@@ -27,26 +27,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.judul
 
-/** Tombol primer: latar pink, teks putih (Simpan, Tutup, Mengerti). */
+/** Tombol primer: latar pink, teks putih (Simpan, Tutup, Mengerti). [aktif] false = sedang diproses. */
 @Composable
-fun TombolUtama(teks: String, onKlik: () -> Unit, modifier: Modifier = Modifier, ikon: ImageVector? = null) {
+fun TombolUtama(
+    teks: String,
+    onKlik: () -> Unit,
+    modifier: Modifier = Modifier,
+    ikon: ImageVector? = null,
+    aktif: Boolean = true
+) {
     val sumber = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
             .height(52.dp)
             .mengecilSaatDitekan(sumber)
+            .alpha(if (aktif) 1f else 0.6f)
             .clip(RoundedCornerShape(MtRadius.Md))
             .background(MtColor.Primary)
-            .clickable(interactionSource = sumber, indication = ripple(), onClick = onKlik),
+            .clickable(enabled = aktif, interactionSource = sumber, indication = ripple(), role = Role.Button, onClick = onKlik),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -58,9 +68,15 @@ fun TombolUtama(teks: String, onKlik: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
-/** Tombol sekunder: latar putih bergaris (Reset). */
+/** Tombol sekunder: latar putih bergaris (Batal, Ubah, Hapus). [warna] untuk ikon dan teks. */
 @Composable
-fun TombolGaris(teks: String, ikon: ImageVector, onKlik: () -> Unit, modifier: Modifier = Modifier) {
+fun TombolGaris(
+    teks: String,
+    ikon: ImageVector,
+    onKlik: () -> Unit,
+    modifier: Modifier = Modifier,
+    warna: Color = MtColor.Ink
+) {
     val sumber = remember { MutableInteractionSource() }
     Row(
         modifier
@@ -69,14 +85,14 @@ fun TombolGaris(teks: String, ikon: ImageVector, onKlik: () -> Unit, modifier: M
             .clip(RoundedCornerShape(MtRadius.Md))
             .background(MtColor.Surface)
             .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
-            .clickable(interactionSource = sumber, indication = ripple(), onClick = onKlik)
+            .clickable(interactionSource = sumber, indication = ripple(), role = Role.Button, onClick = onKlik)
             .padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(ikon, null, tint = MtColor.Ink, modifier = Modifier.size(20.dp))
+        Icon(ikon, null, tint = warna, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(teks, style = judul(16), color = MtColor.Ink)
+        Text(teks, style = judul(16), color = warna)
     }
 }
 

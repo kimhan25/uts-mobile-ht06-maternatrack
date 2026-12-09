@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.dp
 object MtColor {
     val Bg = Color(0xFFF4EFFF)
     val BgSheet = Color(0xFFFBF9FF)
+    // Lilac muda untuk isian di dalam kartu (petak statistik, lintasan grafik, kutipan cerita)
+    val Tint = Color(0xFFF4EFFF)
     val Surface = Color(0xFFFFFFFF)
     val Line = Color(0xFFE6DEF2)
     val Ink = Color(0xFF2F2532)

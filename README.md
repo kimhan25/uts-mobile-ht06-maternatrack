@@ -26,12 +26,12 @@ Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, say
 
 | Layar | Isi |
 |---|---|
-| **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok, lalu setiap waktu makan yang sudah dicatat hari ini; ketuk untuk Detail), tombol "Catat Makan" (form otomatis memilih waktu makan berikutnya, tetapi tanggal dan waktu makan tetap bisa diganti), **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
+| **Dashboard** | Nama dan deskripsi aplikasi, sapaan dengan nama panggilan (jika HPL diisi: usia kehamilan, bilah 40 minggu, dan sisa hari menuju HPL), Piring hari ini (cincin persen + 6 kelompok, lalu setiap waktu makan yang sudah dicatat hari ini; ketuk untuk Detail), tombol "Catat Makan" (form otomatis memilih waktu makan berikutnya, tetapi tanggal dan waktu makan tetap bisa diganti), **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
 | **Riwayat** (daftar) | Grafik batang kelengkapan per minggu (panah untuk minggu lain) dan pesan mingguan. Di bawahnya **seluruh catatan** dalam dua mode: **Per hari** (kartu hari; tiap waktu makan tampil dengan ilustrasi isi piringnya, angka kecil bila porsi lebih dari 1, dan cerita dalam kotak kutipan) dengan **filter status** Semua, Lengkap, Belum lengkap; dan **Cerita** (jurnal semua cerita Bunda) dengan **pencarian** yang menandai kata yang dicari. Keduanya dikelompokkan per bulan; judul bulan menempel saat digulir, menampilkan jumlahnya, dan bisa diketuk untuk membuka/menutup isinya (bawaan: hanya bulan pertama terbuka). **Urutan** Terbaru/Terlama. **Filter tanggal**: tombol kalender (titik pada tanggal bercatatan) atau ketuk batang grafik; tanggal terpilih tampil sebagai penanda yang bisa dihapus. Ketuk catatan untuk Detail. Empty state |
 | **Form tambah/ubah** | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita. Validasi dengan pesan di bawah field. Mode ubah memuat data lama. Batal meminta konfirmasi jika ada perubahan |
 | **Detail** | Seluruh informasi satu catatan, kelengkapan hari itu, waktu dicatat/diubah, tombol Ubah dan Hapus (dialog konfirmasi) |
 | **Edukasi** | Materi unggulan yang menyesuaikan komponen paling sering terlewat, filter kategori, 7 materi singkat |
-| Profil Bunda | Avatar ilustrasi Bunda, nama panggilan (dipakai di sapaan Beranda), HPL opsional (jika diisi muncul usia kehamilan dan bilah trimester), arahan suplemen dari nakes, informasi aplikasi; semua tersimpan |
+| Profil Bunda | Avatar ilustrasi Bunda, nama panggilan (dipakai di sapaan Beranda), HPL opsional (jika diisi muncul usia kehamilan dan bilah trimester di Profil, serta usia kehamilan dan sisa hari menuju HPL di sapaan Beranda), arahan suplemen dari nakes, informasi aplikasi; semua tersimpan |
 | Umpan balik | Toast "Sarapan tercatat" / "Makan siang diperbarui" / "Makan siang dihapus" + Urungkan, pop-up "Hebat, Bunda!" saat hari ini lengkap |
 | Navigasi tab | Beranda, Riwayat, dan Edukasi bisa digeser ke samping (pager) atau dipilih di navbar. Kapsul penanda tab mengikuti jari saat digeser; ikon profil (ukuran sama dengan ikon tab) membuka Profil Bunda. Navbar bersembunyi saat menggulir ke bawah dan muncul lagi di puncak atau akhir daftar |
 | Sentuhan | Semua kartu dan baris yang bisa diketuk memberi riak dan sedikit mengecil saat ditekan |
@@ -109,7 +109,7 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk
-./gradlew testDebugUnitTest            # 65 unit test
+./gradlew testDebugUnitTest            # 66 unit test
 ./gradlew connectedDebugAndroidTest    # 11 instrumented test (mengosongkan database aplikasi di perangkat)
 ./gradlew installDebug                 # pasang build debug (berisi data simulasi)
 ./gradlew installDebug -PisiDataSimulasi=false   # pasang tanpa data simulasi (database kosong)
@@ -117,8 +117,8 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 
 ## Hasil uji
 
-- 16 skenario pengujian minimum + 19 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
-- 65 unit test dan 11 instrumented test (7 DAO Room, 3 seed data simulasi, 1 alur CRUD end-to-end): semua **lulus**.
+- 16 skenario pengujian minimum + 20 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
+- 66 unit test dan 11 instrumented test (7 DAO Room, 3 seed data simulasi, 1 alur CRUD end-to-end): semua **lulus**.
 
 ## Screenshot
 
@@ -134,6 +134,8 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 | Semua catatan per bulan | Pilih tanggal dari kalender | Profil Bunda |
 | ![Terlama](docs/uas/screenshots/29-urutan-terlama.png) | ![Cerita](docs/uas/screenshots/30-cerita.png) | ![Cari cerita](docs/uas/screenshots/31-cari-cerita.png) |
 | Urutan Terlama | Mode Cerita | Cari cerita |
+| ![HPL di Beranda](docs/uas/screenshots/32-hpl-beranda.png) | ![Filter Edukasi](docs/uas/screenshots/22-edukasi-filter.png) | ![Porsi luar batas](docs/uas/screenshots/23-porsi-luar-batas.png) |
+| Usia kehamilan dari HPL | Filter kategori Edukasi | Porsi di luar batas |
 | ![Isi catatan](docs/uas/screenshots/13-isi-catatan.png) | ![Filter tanggal](docs/uas/screenshots/12-filter-tanggal.png) | ![Lengkap](docs/uas/screenshots/11-filter-lengkap.png) |
 | Isi catatan di kartu hari | Filter tanggal | Filter Lengkap |
 | ![Detail](docs/uas/screenshots/14-detail.png) | ![Form ubah](docs/uas/screenshots/15-form-ubah.png) | ![Dialog hapus](docs/uas/screenshots/18-dialog-hapus.png) |

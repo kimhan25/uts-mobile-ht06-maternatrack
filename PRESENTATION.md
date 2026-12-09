@@ -28,7 +28,7 @@ Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (
 6. Gulir Riwayat: bulan terlipat dan judulnya menempel; tombol Terbaru/Terlama; mode Cerita → cari "tempe"; tombol kalender → 14 Oktober; geser ke samping untuk pindah tab (uji 20, 22, 30, 33, 34).
 7. Baca isi kartu 29 Nov langsung di daftar → ketuk Siang → Detail → Ubah → tambah Buah → Simpan Perubahan (uji 9, 10, 11, 21).
 8. Hapus → Batal, lalu Hapus → Hapus, lalu Urungkan (uji 12, 13, 17).
-9. Profil: isi nama panggilan dan HPL, lihat sapaan berubah di Beranda (uji 31).
+9. Profil: isi nama panggilan dan HPL, lihat sapaan, usia kehamilan, dan sisa hari menuju HPL di Beranda (uji 31, 36).
 10. Tutup paksa aplikasi dan buka lagi: data tetap ada (uji 16).
 
 ## 4. Penjelasan kode (4 menit)
@@ -44,11 +44,11 @@ Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (
 | Filter | `ui/riwayat/RiwayatViewModel.kt`, `logic/Rekap.kt` | `flatMapLatest` + query `BETWEEN`, `FilterStatus.cocok`, `lompatKeTanggal` dari kalender |
 | Rekap | `logic/Rekap.kt`, `ui/beranda/BerandaScreen.kt` | `rekapCatatan` (7 hari, grid `BarisKomponen`), `komponenTerlewat`, `rekapMingguan` |
 | Hapus + konfirmasi | `ui/detail/DetailScreen.kt`, `ui/AppViewModel.kt` | `DialogKonfirmasi`, hapus di ViewModel aplikasi, Urungkan |
-| Test | `app/src/test/`, `app/src/androidTest/` | 65 unit test, DAO test dengan database in-memory, test seed, alur CRUD UI |
+| Test | `app/src/test/`, `app/src/androidTest/` | 66 unit test, DAO test dengan database in-memory, test seed, alur CRUD UI |
 
 ## 5. Penutup (1 menit)
 
-- Semua 16 skenario minimum dan 19 skenario tambahan lulus; 34 defect ditemukan dan diperbaiki.
+- Semua 16 skenario minimum dan 20 skenario tambahan lulus; 40 defect ditemukan dan diperbaiki.
 - Batasan: arahan suplemen berlaku untuk semua hari, catatan baru dibatasi 7 hari terakhir.
 
 ## Persiapan live modification

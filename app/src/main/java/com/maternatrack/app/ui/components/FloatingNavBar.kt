@@ -1,12 +1,6 @@
 package com.maternatrack.app.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,13 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,10 +38,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -58,9 +49,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.maternatrack.app.R
 import com.maternatrack.app.ui.theme.MtColor
-import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sin
 
 private val BentukBar = RoundedCornerShape(24.dp)
 private val BentukTabRadius = 18.dp
@@ -80,32 +73,21 @@ enum class TabUtama(val label: String, val ikon: ImageVector) {
 }
 
 /**
- * Navbar pendek di tengah bawah layar: Beranda, Riwayat, Edukasi, lalu logo untuk Profil Bunda.
- * Kapsul putih penanda tab aktif bergeser ke tab tujuan; tepi depannya bergerak lebih cepat
- * dari tepi belakang sehingga kapsul sedikit memanjang lalu kembali, seperti ditarik.
+ * Navbar pendek di tengah bawah layar: Beranda, Riwayat, Edukasi, lalu tombol Profil Bunda.
+ * Kapsul putih penanda tab mengikuti [posisi] pager (0..2, boleh pecahan saat digeser), jadi
+ * ikut bergerak bersama jari. Di antara dua tab kapsul sedikit memanjang, lalu kembali.
+ * Warna ikon berpindah bertahap sesuai jarak kapsul ke tab itu.
  */
 @Composable
 fun FloatingNavBar(
-    tabAktif: TabUtama?,
+    tampil: Boolean,
+    posisi: () -> Float,
     onTab: (TabUtama) -> Unit,
     onProfil: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Di layar turunan (tanpa tab aktif) kapsul tetap di posisi terakhir agar tidak melompat saat kembali
-    var indeks by remember { mutableIntStateOf(tabAktif?.ordinal ?: 0) }
-    if (tabAktif != null) indeks = tabAktif.ordinal
     val langkah = LebarTab + JarakTab
-    val kiri = remember { Animatable(langkah * indeks, Dp.VectorConverter) }
-    val kanan = remember { Animatable(langkah * indeks + LebarTab, Dp.VectorConverter) }
-    LaunchedEffect(indeks) {
-        val tujuan = langkah * indeks
-        val keKanan = tujuan > kiri.value
-        val depan = spring<Dp>(dampingRatio = 0.72f, stiffness = 700f)
-        val belakang = spring<Dp>(dampingRatio = 0.85f, stiffness = 260f)
-        launch { kiri.animateTo(tujuan, if (keKanan) belakang else depan) }
-        launch { kanan.animateTo(tujuan + LebarTab, if (keKanan) depan else belakang) }
-    }
-    val tampakKapsul by animateFloatAsState(if (tabAktif != null) 1f else 0f, label = "tampakKapsul")
+    val tampakKapsul by animateFloatAsState(if (tampil) 1f else 0f, label = "tampakKapsul")
 
     Row(
         modifier
@@ -119,12 +101,16 @@ fun FloatingNavBar(
     ) {
         Row(
             Modifier.drawBehind {
-                // Nilai animasi dibaca di fase gambar saja, jadi tidak memicu komposisi ulang tiap frame
+                // Posisi dibaca di fase gambar saja, jadi menggeser pager tidak memicu komposisi ulang navbar
+                val p = posisi().coerceIn(0f, (TabUtama.entries.size - 1).toFloat())
+                val pecahan = p - floor(p)
+                val regang = (sin(PI * pecahan) * langkah.toPx() * 0.3f).toFloat()
+                val kiri = p * langkah.toPx() - regang / 2
                 val radius = BentukTabRadius.toPx()
                 drawRoundRect(
                     color = MtColor.Surface,
-                    topLeft = Offset(kiri.value.toPx(), 0f),
-                    size = Size((kanan.value - kiri.value).toPx(), size.height),
+                    topLeft = Offset(kiri.coerceAtLeast(0f), 0f),
+                    size = Size(LebarTab.toPx() + regang, size.height),
                     cornerRadius = CornerRadius(radius, radius),
                     alpha = tampakKapsul
                 )
@@ -132,50 +118,58 @@ fun FloatingNavBar(
             horizontalArrangement = Arrangement.spacedBy(JarakTab)
         ) {
             for (tab in TabUtama.entries) {
-                ItemTab(tab, aktif = tab == tabAktif, onKlik = { onTab(tab) })
+                ItemTab(tab, posisi, tampil, onKlik = { onTab(tab) })
             }
         }
         Box(
             Modifier
                 .size(width = 60.dp, height = TinggiTab)
-                .clip(BentukTab)
-                .clickable(role = Role.Button, onClick = onProfil)
+                .ketukTekan(BentukTab, onClickLabel = "Buka Profil Bunda", skalaTekan = 0.9f, onClick = onProfil)
                 .semantics { contentDescription = "Profil Bunda" },
             contentAlignment = Alignment.Center
         ) {
-            // Logo langsung di atas bar pink, dibingkai garis putih tipis agar terpisah dari latar
-            Image(
-                painterResource(R.drawable.art_logo),
-                null,
+            // Bulatan bergaris putih menandai Profil sebagai lembar, bukan tab
+            Box(
                 Modifier
                     .size(38.dp)
-                    .border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-            )
+                    .border(2.dp, MtColor.Surface, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Person, null, tint = MtColor.Surface, modifier = Modifier.size(24.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun ItemTab(tab: TabUtama, aktif: Boolean, onKlik: () -> Unit) {
-    val ikon by animateColorAsState(
-        if (aktif) MtColor.Primary else MtColor.Surface,
-        tween(220),
-        label = "ikonTab"
-    )
+private fun ItemTab(tab: TabUtama, posisi: () -> Float, tampil: Boolean, onKlik: () -> Unit) {
+    // 1 saat kapsul tepat di tab ini, turun ke 0 saat kapsul bergeser satu tab
+    val dekat = if (tampil) (1f - abs(posisi() - tab.ordinal)).coerceIn(0f, 1f) else 0f
     Box(
         Modifier
             .size(width = LebarTab, height = TinggiTab)
             .clip(BentukTab)
-            // Tanpa ripple: kapsul yang bergeser sudah menjadi umpan balik ketukan
+            // Tanpa riak: kapsul yang bergeser sudah menjadi umpan balik ketukan
             .clickable(interactionSource = null, indication = null, onClick = onKlik)
             .semantics {
                 role = Role.Tab
-                selected = aktif
+                selected = dekat > 0.5f
                 contentDescription = tab.label
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(tab.ikon, null, tint = ikon, modifier = Modifier.size(26.dp))
+        Icon(
+            tab.ikon,
+            null,
+            tint = lerp(MtColor.Surface, MtColor.Primary, dekat),
+            modifier = Modifier
+                .size(26.dp)
+                .graphicsLayer {
+                    val skala = 1f + 0.08f * dekat
+                    scaleX = skala
+                    scaleY = skala
+                }
+        )
     }
 }
 

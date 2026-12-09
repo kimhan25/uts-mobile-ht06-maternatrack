@@ -1,5 +1,6 @@
 package com.maternatrack.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -22,8 +23,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +49,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -78,8 +79,9 @@ import kotlinx.coroutines.launch
 private const val DURASI_TRANSISI = 260
 
 /**
- * Kerangka aplikasi: NavHost dengan enam tujuan, navbar mengambang untuk tiga tab utama,
- * toast hasil operasi, pop-up hari lengkap, lembar Profil, dan lembar rincian hari.
+ * Kerangka aplikasi: NavHost (Utama, Materi, Form, Detail). Tujuan Utama berisi pager tiga layar
+ * (Beranda, Riwayat, Edukasi) yang bisa digeser ke samping. Di atasnya: navbar mengambang yang
+ * mengikuti pager, toast hasil operasi, pop-up hari lengkap, lembar Profil, dan rincian hari.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -87,12 +89,10 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
     val nav = rememberNavController()
     val entri by nav.currentBackStackEntryAsState()
     val tujuan = entri?.destination
-    val tabAktif = when {
-        tujuan?.hasRoute<Rute.Beranda>() == true -> TabUtama.BERANDA
-        tujuan?.hasRoute<Rute.Riwayat>() == true -> TabUtama.RIWAYAT
-        tujuan?.hasRoute<Rute.Edukasi>() == true -> TabUtama.EDUKASI
-        else -> null
-    }
+    // Tiga tab utama berada dalam satu pager agar bisa digeser ke samping seperti aplikasi ponsel
+    val pager = rememberPagerState { TabUtama.entries.size }
+    val diUtama = tujuan?.hasRoute<Rute.Utama>() == true
+    val tabAktif = if (diUtama) TabUtama.entries[pager.currentPage] else null
 
     val adaArahanSuplemen by appViewModel.adaArahanSuplemen.collectAsStateWithLifecycle()
 
@@ -141,18 +141,18 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
             }
         }
     }
-    LaunchedEffect(tujuan) { navDiminta = true }
-    // Di puncak daftar navbar selalu tampil, termasuk setelah daftar digulir ke atas oleh aplikasi
+    LaunchedEffect(tujuan, pager.currentPage) { navDiminta = true }
+    // Di puncak dan di akhir daftar navbar selalu tampil, sehingga ruang kosong di bawah terisi navbar
     val gulirAktif = when (tabAktif) {
         TabUtama.BERANDA -> gulirBeranda
         TabUtama.RIWAYAT -> gulirRiwayat
         TabUtama.EDUKASI -> gulirEdukasi
         null -> null
     }
-    val diPuncak = gulirAktif?.canScrollBackward == false
+    val diUjung = gulirAktif != null && (!gulirAktif.canScrollBackward || !gulirAktif.canScrollForward)
     val keyboardTerbuka = WindowInsets.isImeVisible
     val geserNav = animateFloatAsState(
-        if (tabAktif != null && (navDiminta || diPuncak) && !keyboardTerbuka) 0f else 1f,
+        if (tabAktif != null && (navDiminta || diUjung) && !keyboardTerbuka) 0f else 1f,
         spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
         label = "geserNav"
     )
@@ -170,16 +170,14 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
             scope.launch { gulir.animateScrollToItem(0) }
             return
         }
-        val rute: Rute = when (tab) {
-            TabUtama.BERANDA -> Rute.Beranda
-            TabUtama.RIWAYAT -> Rute.Riwayat
-            TabUtama.EDUKASI -> Rute.Edukasi
+        scope.launch {
+            pager.animateScrollToPage(tab.ordinal, animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f))
         }
-        nav.navigate(rute) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
+    }
+
+    // Tombol back dari Riwayat atau Edukasi kembali ke Beranda dulu sebelum keluar aplikasi
+    BackHandler(enabled = diUtama && pager.currentPage != TabUtama.BERANDA.ordinal) {
+        pindahTab(TabUtama.BERANDA)
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -192,33 +190,36 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
         ) {
             NavHost(
                 navController = nav,
-                startDestination = Rute.Beranda,
+                startDestination = Rute.Utama,
                 enterTransition = { fadeIn(tween(DURASI_TRANSISI)) },
                 exitTransition = { fadeOut(tween(DURASI_TRANSISI)) }
             ) {
-                composable<Rute.Beranda> { e ->
-                    BerandaScreen(
-                        listState = gulirBeranda,
-                        pemicuLompat = pemicuLompat,
-                        onCatat = { nav.bukaDari(e, Rute.Form()) },
-                        onRiwayat = { pindahTab(TabUtama.RIWAYAT) },
-                        onEdukasi = { pindahTab(TabUtama.EDUKASI) },
-                        onMateriKomponen = { k -> nav.bukaDari(e, Rute.Materi(materiUntuk(k).id)) }
-                    )
-                }
-                composable<Rute.Riwayat> { e ->
-                    RiwayatScreen(
-                        listState = gulirRiwayat,
-                        onCatat = { nav.bukaDari(e, Rute.Form()) },
-                        onBukaCatatan = { id -> nav.bukaDari(e, Rute.Detail(id)) },
-                        onRincianHari = { t -> rincianHari = t.toEpochDay() }
-                    )
-                }
-                composable<Rute.Edukasi> { e ->
-                    EdukasiScreen(
-                        listState = gulirEdukasi,
-                        onBukaMateri = { id -> nav.bukaDari(e, Rute.Materi(id)) }
-                    )
+                composable<Rute.Utama> { e ->
+                    HorizontalPager(
+                        state = pager,
+                        key = { TabUtama.entries[it] }
+                    ) { halaman ->
+                        when (TabUtama.entries[halaman]) {
+                            TabUtama.BERANDA -> BerandaScreen(
+                                listState = gulirBeranda,
+                                pemicuLompat = pemicuLompat,
+                                onCatat = { nav.bukaDari(e, Rute.Form()) },
+                                onRiwayat = { pindahTab(TabUtama.RIWAYAT) },
+                                onEdukasi = { pindahTab(TabUtama.EDUKASI) },
+                                onMateriKomponen = { k -> nav.bukaDari(e, Rute.Materi(materiUntuk(k).id)) }
+                            )
+                            TabUtama.RIWAYAT -> RiwayatScreen(
+                                listState = gulirRiwayat,
+                                onCatat = { nav.bukaDari(e, Rute.Form()) },
+                                onBukaCatatan = { id -> nav.bukaDari(e, Rute.Detail(id)) },
+                                onRincianHari = { t -> rincianHari = t.toEpochDay() }
+                            )
+                            TabUtama.EDUKASI -> EdukasiScreen(
+                                listState = gulirEdukasi,
+                                onBukaMateri = { id -> nav.bukaDari(e, Rute.Materi(id)) }
+                            )
+                        }
+                    }
                 }
                 composable<Rute.Materi>(
                     enterTransition = { masukGeser() },
@@ -256,7 +257,8 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
             }
 
             FloatingNavBar(
-                tabAktif = tabAktif,
+                tampil = diUtama,
+                posisi = { pager.currentPage + pager.currentPageOffsetFraction },
                 onTab = ::pindahTab,
                 onProfil = { profilTerbuka = true },
                 modifier = Modifier

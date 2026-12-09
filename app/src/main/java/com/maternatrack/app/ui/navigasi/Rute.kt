@@ -7,17 +7,12 @@ import kotlinx.serialization.Serializable
  * diperiksa compiler, bukan disusun manual sebagai string "detail/{id}".
  */
 sealed interface Rute {
-    /** Dashboard edukasi maternal. */
+    /**
+     * Tiga layar utama dalam satu pager yang bisa digeser: Dashboard edukasi maternal,
+     * daftar checklist harian (Riwayat), dan daftar materi Edukasi.
+     */
     @Serializable
-    data object Beranda : Rute
-
-    /** Daftar checklist harian dengan filter tanggal dan status. */
-    @Serializable
-    data object Riwayat : Rute
-
-    /** Daftar materi edukasi. */
-    @Serializable
-    data object Edukasi : Rute
+    data object Utama : Rute
 
     /** Isi satu materi edukasi. */
     @Serializable

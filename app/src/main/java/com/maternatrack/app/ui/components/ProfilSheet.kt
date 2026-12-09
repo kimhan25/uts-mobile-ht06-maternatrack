@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,13 +35,17 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -166,9 +167,7 @@ fun ProfilSheet(
                 )
             }
 
-            HorizontalDivider(color = MtColor.Line)
-
-            Column {
+            Column(Modifier.padding(top = 8.dp)) {
                 Text("Tentang MaternaTrack", style = judul(16), color = MtColor.Ink)
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -292,10 +291,15 @@ private fun FieldNama(nama: String, onUbah: (String) -> Unit, modifier: Modifier
             Text("${nama.length}/$NAMA_MAKS", style = isi(12, 700), color = MtColor.InkMuted)
         }
         Spacer(Modifier.height(8.dp))
+        val sumber = remember { MutableInteractionSource() }
+        val fokus by sumber.collectIsFocusedAsState()
+        val garis by animateColorAsState(if (fokus) MtColor.Primary else MtColor.Line, label = "garisNama")
+        LepasFokusSaatKeyboardTutup(fokus)
         BasicTextField(
             value = nama,
             onValueChange = { onUbah(it.take(NAMA_MAKS)) },
             singleLine = true,
+            interactionSource = sumber,
             textStyle = isi(15, 700).copy(color = MtColor.Ink),
             cursorBrush = SolidColor(MtColor.Primary),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -304,7 +308,8 @@ private fun FieldNama(nama: String, onUbah: (String) -> Unit, modifier: Modifier
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
+                        .background(MtColor.Surface, RoundedCornerShape(MtRadius.Md))
+                        .border(1.dp, garis, RoundedCornerShape(MtRadius.Md))
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {

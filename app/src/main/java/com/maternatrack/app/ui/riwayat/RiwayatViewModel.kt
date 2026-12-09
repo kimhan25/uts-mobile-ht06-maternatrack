@@ -158,8 +158,9 @@ class RiwayatViewModel(
         if (baru != pilihan.value.mode) pilihan.value = pilihan.value.copy(mode = baru, bulanTerbuka = null)
     }
 
+    /** Chip status selalu membawa daftar kembali ke mode Per hari. */
     fun pilihFilter(baru: FilterStatus) {
-        pilihan.value = pilihan.value.copy(filter = baru, bulanTerbuka = null)
+        pilihan.value = pilihan.value.copy(mode = ModeRiwayat.HARI, filter = baru, bulanTerbuka = null)
     }
 
     fun cari(kata: String) {

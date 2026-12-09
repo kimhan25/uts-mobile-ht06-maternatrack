@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.maternatrack.app.ui.theme.judul
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,7 +56,7 @@ fun WaktuMakanPicker(
     var pemicuKunci by remember { mutableIntStateOf(0) }
 
     Column {
-        Text("Waktu makan", style = isi(13, 800), color = MtColor.Ink)
+        Text("Waktu makan", style = judul(15), color = MtColor.Ink)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (w in WaktuMakan.entries) {
@@ -124,7 +125,7 @@ private fun KartuWaktu(
                 .height(80.dp)
                 .clip(RoundedCornerShape(MtRadius.Md))
                 .background(latar)
-                .border(if (dipilih || tampilSudah) 2.dp else 1.5.dp, garis, RoundedCornerShape(MtRadius.Md))
+                .border(if (dipilih || tampilSudah) 2.dp else 1.dp, garis, RoundedCornerShape(MtRadius.Md))
                 .clickable(onClick = onKlik),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

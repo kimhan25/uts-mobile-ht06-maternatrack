@@ -23,6 +23,10 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -78,11 +82,12 @@ fun FormCatatan(
         }
     }
 
+    // Tanpa bingkai kartu luar agar tidak ada kartu di dalam kartu; tiap bagian langsung di latar putih
     Column(
         modifier
-            .kartu()
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp)
     ) {
         Box(Modifier.bringIntoViewRequester(keTanggal)) {
             DateStrip(
@@ -124,15 +129,20 @@ fun FormCatatan(
 private fun FieldCerita(cerita: String, onCerita: (String) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Cerita Bunda (opsional)", style = isi(13, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Text("Cerita Bunda (opsional)", style = judul(15), color = MtColor.Ink, modifier = Modifier.weight(1f))
             Text("${cerita.length}/$CERITA_MAKS", style = isi(12, 700), color = MtColor.InkMuted)
         }
         Spacer(Modifier.height(8.dp))
+        val sumber = remember { MutableInteractionSource() }
+        val fokus by sumber.collectIsFocusedAsState()
+        val garis by animateColorAsState(if (fokus) MtColor.Primary else MtColor.Line, label = "garisCerita")
+        LepasFokusSaatKeyboardTutup(fokus)
         BasicTextField(
             value = cerita,
             onValueChange = { if (it.length <= CERITA_MAKS) onCerita(it) },
             textStyle = isi(14, 600).copy(color = MtColor.Ink),
             cursorBrush = SolidColor(MtColor.Primary),
+            interactionSource = sumber,
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { teks ->
                 Box(
@@ -140,7 +150,7 @@ private fun FieldCerita(cerita: String, onCerita: (String) -> Unit) {
                         .fillMaxWidth()
                         .heightIn(min = 84.dp)
                         .background(MtColor.Surface, RoundedCornerShape(MtRadius.Md))
-                        .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
+                        .border(1.dp, garis, RoundedCornerShape(MtRadius.Md))
                         .padding(16.dp)
                 ) {
                     if (cerita.isEmpty()) {
@@ -171,7 +181,7 @@ private fun BagianIsiPiring(
     val jumlahDipilih = porsiTeks.size + if (minumSuplemen) 1 else 0
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Isi piring", style = isi(13, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Text("Isi piring", style = judul(15), color = MtColor.Ink, modifier = Modifier.weight(1f))
             // Gaya sama dengan penghitung karakter cerita
             Text("$jumlahDipilih kelompok dipilih", style = isi(12, 700), color = MtColor.InkMuted)
         }

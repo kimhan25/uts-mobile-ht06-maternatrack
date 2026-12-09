@@ -1,18 +1,15 @@
 package com.maternatrack.app.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -65,8 +61,8 @@ fun AppBar(deskripsi: String? = null) {
 
 /** Judul besar layar utama (Riwayat Makan, Edukasi Gizi). */
 @Composable
-fun JudulLayar(judulLayar: String) {
-    Text(judulLayar, style = judul(26), color = MtColor.Ink, modifier = Modifier.semantics { heading() })
+fun JudulLayar(judulLayar: String, modifier: Modifier = Modifier) {
+    Text(judulLayar, style = judul(26), color = MtColor.Ink, modifier = modifier.semantics { heading() })
 }
 
 /** Judul bagian di dalam layar, dengan tautan teks opsional di kanan. */
@@ -124,7 +120,7 @@ fun TombolBulatGaris(
             .alpha(if (aktif) 1f else 0.4f)
             .clip(CircleShape)
             .background(MtColor.Surface)
-            .border(1.5.dp, MtColor.Line, CircleShape)
+            .border(1.dp, MtColor.Line, CircleShape)
             .clickable(enabled = aktif, role = Role.Button, onClickLabel = deskripsi, onClick = onKlik),
         contentAlignment = Alignment.Center
     ) {

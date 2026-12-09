@@ -85,7 +85,7 @@ fun TombolGaris(
             .mengecilSaatDitekan(sumber)
             .clip(RoundedCornerShape(MtRadius.Md))
             .background(MtColor.Surface)
-            .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
+            .border(1.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
             .clickable(interactionSource = sumber, indication = ripple(), role = Role.Button, onClick = onKlik)
             .padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.Center,

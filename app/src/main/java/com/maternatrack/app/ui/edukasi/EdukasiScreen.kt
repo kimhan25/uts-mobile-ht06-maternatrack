@@ -2,8 +2,6 @@ package com.maternatrack.app.ui.edukasi
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,7 +37,7 @@ import com.maternatrack.app.logic.KategoriMateri
 import com.maternatrack.app.logic.Materi
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.AppBar
-import com.maternatrack.app.ui.components.PilihanSegmen
+import com.maternatrack.app.ui.components.BarisPilihan
 import com.maternatrack.app.ui.components.JudulLayar
 import com.maternatrack.app.ui.components.LayarUtama
 import com.maternatrack.app.ui.components.kartu
@@ -59,34 +56,38 @@ fun EdukasiScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LayarUtama(listState) {
+    // Kartu materi berjarak rapat (12 dp, sama dengan kartu Riwayat); antarbagian tetap 24 dp
+    LayarUtama(listState, jarak = 12.dp) {
         item(key = "appbar") { AppBar() }
-        item(key = "judul") { JudulLayar("Edukasi Gizi") }
+        item(key = "judul") { JudulLayar("Edukasi Gizi", Modifier.padding(top = 12.dp)) }
         if (state.kategori == null) {
-            item(key = "unggulan") { KartuUnggulan(state.unggulan, onKlik = { onBukaMateri(state.unggulan.id) }) }
+            item(key = "unggulan") {
+                KartuUnggulan(state.unggulan, onKlik = { onBukaMateri(state.unggulan.id) }, Modifier.padding(top = 12.dp))
+            }
         }
         item(key = "kategori") {
-            // Kontrol bersegmen yang sama dengan filter status Riwayat; indeks 0 = Semua
+            // Baris chip yang sama dengan filter Riwayat; indeks 0 = Semua
             val kategori = KategoriMateri.entries
-            PilihanSegmen(
+            BarisPilihan(
                 pilihan = listOf("Semua") + kategori.map { it.label },
                 terpilih = state.kategori?.let { kategori.indexOf(it) + 1 } ?: 0,
-                onPilih = { i -> viewModel.pilihKategori(if (i == 0) null else kategori[i - 1]) }
+                onPilih = { i -> viewModel.pilihKategori(if (i == 0) null else kategori[i - 1]) },
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
         }
         items(state.daftar, key = { "materi_${it.id}" }) { materi ->
             KartuMateri(materi, onKlik = { onBukaMateri(materi.id) }, modifier = Modifier.animateItem())
         }
-        item(key = "disclaimer") { Disclaimer() }
+        item(key = "disclaimer") { Disclaimer(Modifier.padding(top = 12.dp)) }
     }
 }
 
 /** Kartu besar materi pilihan dengan ilustrasi di kanan. */
 @Composable
-private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit) {
+private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit, modifier: Modifier = Modifier) {
     val warna = warnaMateri(materi)
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 188.dp)
             .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Baca ${materi.judul}", skalaTekan = 0.98f, onClick = onKlik)
@@ -175,8 +176,8 @@ private fun KartuMateri(materi: Materi, onKlik: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun Disclaimer() {
-    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.Top) {
+private fun Disclaimer(modifier: Modifier = Modifier) {
+    Row(modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.Top) {
         Icon(Icons.Rounded.Info, null, tint = MtColor.InkMuted, modifier = Modifier.size(16.dp).padding(top = 1.dp))
         Spacer(Modifier.width(8.dp))
         Text(

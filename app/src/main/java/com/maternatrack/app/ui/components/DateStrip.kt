@@ -61,7 +61,7 @@ fun DateStrip(
 
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Tanggal", style = isi(13, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Text("Tanggal", style = judul(15), color = MtColor.Ink, modifier = Modifier.weight(1f))
             Text(formatBulanPanjang(YearMonth.from(terpilih)), style = isi(13, 700), color = MtColor.InkMuted)
         }
         Spacer(Modifier.height(12.dp))

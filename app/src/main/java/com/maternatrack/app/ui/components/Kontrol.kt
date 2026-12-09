@@ -2,9 +2,6 @@ package com.maternatrack.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -17,19 +14,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -41,83 +32,95 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.isi
 
-/** Tinggi bersama kontrol di atas daftar (segmen, kolom cari, penanda tanggal) agar sejajar dan seirama. */
+/** Tinggi kolom isian satu baris (kolom cari, penanda tanggal). */
 val TinggiKontrol = 44.dp
 
+private val TinggiChip = 36.dp
+private val JarakChip = 8.dp
+
 /**
- * Pemilih bersegmen ringan: lintasan lilac muda selebar kartu dengan penanda putih bergaris tipis
- * yang bergeser ke pilihan baru. Satu kesatuan, jadi tepinya selalu sejajar dengan kartu di bawahnya.
+ * Baris chip pilihan tunggal yang ringan: putih bergaris tipis, yang terpilih pink muda dengan
+ * teks pink. Lebar tiap chip = lebar labelnya ditambah sisa ruang yang dibagi rata, sehingga baris
+ * selalu penuh dari tepi kiri ke tepi kanan kartu tanpa memotong label yang panjang.
  */
 @Composable
-fun PilihanSegmen(
+fun BarisPilihan(
     pilihan: List<String>,
     terpilih: Int,
     onPilih: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(
-        modifier
+    Layout(
+        content = {
+            pilihan.forEachIndexed { i, label -> ChipPilihan(label, dipilih = i == terpilih, onKlik = { onPilih(i) }) }
+        },
+        modifier = modifier
             .fillMaxWidth()
-            .height(TinggiKontrol)
-            .background(MtColor.Tint, CircleShape)
-            .padding(4.dp)
-    ) {
-        val lebar = maxWidth / pilihan.size
-        val geser by animateDpAsState(
-            lebar * terpilih,
-            spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-            label = "penandaSegmen"
-        )
-        Box(
-            Modifier
-                .offset { IntOffset(geser.roundToPx(), 0) }
-                .width(lebar)
-                .fillMaxHeight()
-                .background(MtColor.Surface, CircleShape)
-                .border(1.dp, MtColor.Line, CircleShape)
-        )
-        Row(Modifier.fillMaxSize().selectableGroup()) {
-            pilihan.forEachIndexed { i, label ->
-                val dipilih = i == terpilih
-                val warna by animateColorAsState(if (dipilih) MtColor.Ink else MtColor.InkMuted, label = "teksSegmen")
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .selectable(selected = dipilih, role = Role.Tab, onClick = { onPilih(i) }),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, style = isi(13, 800), color = warna, maxLines = 1)
-                }
+            .selectableGroup()
+    ) { ukur, batas ->
+        val tinggi = TinggiChip.roundToPx()
+        val jarak = JarakChip.roundToPx()
+        val lebarLabel = ukur.map { it.maxIntrinsicWidth(tinggi) }
+        val tersedia = batas.maxWidth - jarak * (ukur.size - 1)
+        val tambahan = ((tersedia - lebarLabel.sum()) / ukur.size).coerceAtLeast(0)
+        var sisa = tersedia
+        val hasil = ukur.mapIndexed { i, u ->
+            // Chip terakhir mengambil sisa piksel pembulatan agar tepi kanannya tepat di tepi baris
+            val lebar = if (i == ukur.lastIndex) sisa else minOf(lebarLabel[i] + tambahan, sisa)
+            sisa -= lebar
+            u.measure(Constraints.fixed(lebar.coerceAtLeast(0), tinggi))
+        }
+        layout(batas.maxWidth, tinggi) {
+            var x = 0
+            hasil.forEach {
+                it.placeRelative(x, 0)
+                x += it.width + jarak
             }
         }
     }
 }
 
+@Composable
+private fun ChipPilihan(label: String, dipilih: Boolean, onKlik: () -> Unit) {
+    val latar by animateColorAsState(if (dipilih) MtColor.PinkSoft else MtColor.Surface, label = "latarChip")
+    val garis by animateColorAsState(if (dipilih) MtColor.PinkSoft else MtColor.Line, label = "garisChip")
+    val teks by animateColorAsState(if (dipilih) MtColor.Primary else MtColor.Ink, label = "teksChip")
+    Box(
+        Modifier
+            .ketukTekan(CircleShape, role = Role.Tab, skalaTekan = 0.94f, onClick = onKlik)
+            .semantics { selected = dipilih }
+            .background(latar, CircleShape)
+            .border(1.dp, garis, CircleShape)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, style = isi(13, 800), color = teks, maxLines = 1, softWrap = false)
+    }
+}
+
 /**
- * Kolom pencarian berbentuk kapsul lilac, seirama dengan [PilihanSegmen]: ikon kaca pembesar,
- * petunjuk, dan tombol hapus saat terisi. Garis pink tipis muncul saat sedang diketik.
+ * Kolom pencarian berbentuk kapsul putih bergaris tipis: ikon kaca pembesar, petunjuk, dan
+ * tombol hapus saat terisi. Garis berubah pink saat sedang diketik.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KolomCari(
     nilai: String,
@@ -128,10 +131,8 @@ fun KolomCari(
     val fokus = LocalFocusManager.current
     val sumber = remember { MutableInteractionSource() }
     val sedangFokus by sumber.collectIsFocusedAsState()
-    val garis by animateColorAsState(if (sedangFokus) MtColor.Primary else MtColor.Tint, label = "garisCari")
-    // Keyboard ditutup (tombol back atau gestur) berarti selesai mengetik: lepaskan fokus
-    val keyboardTerbuka = WindowInsets.isImeVisible
-    LaunchedEffect(keyboardTerbuka) { if (!keyboardTerbuka && sedangFokus) fokus.clearFocus() }
+    val garis by animateColorAsState(if (sedangFokus) MtColor.Primary else MtColor.Line, label = "garisCari")
+    LepasFokusSaatKeyboardTutup(sedangFokus)
     BasicTextField(
         value = nilai,
         onValueChange = onUbah,
@@ -149,12 +150,12 @@ fun KolomCari(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = TinggiKontrol)
-                    .background(MtColor.Tint, CircleShape)
+                    .background(MtColor.Surface, CircleShape)
                     .border(1.dp, garis, CircleShape)
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Search, null, tint = MtColor.Primary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.Search, null, tint = MtColor.InkMuted, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f)) {
                     if (nilai.isEmpty()) {
@@ -172,6 +173,15 @@ fun KolomCari(
             }
         }
     )
+}
+
+/** Melepas fokus kolom saat keyboard ditutup (tombol back atau gestur) agar garis pink hilang. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LepasFokusSaatKeyboardTutup(sedangFokus: Boolean) {
+    val fokus = LocalFocusManager.current
+    val keyboardTerbuka = WindowInsets.isImeVisible
+    LaunchedEffect(keyboardTerbuka) { if (!keyboardTerbuka && sedangFokus) fokus.clearFocus() }
 }
 
 /** Tombol ikon kecil tanpa garis (hapus pencarian, hapus filter tanggal). */

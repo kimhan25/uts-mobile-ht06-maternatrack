@@ -3,16 +3,13 @@ package com.maternatrack.app.ui.riwayat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,16 +32,11 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.clip
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,7 +61,7 @@ import com.maternatrack.app.ui.components.KartuCerita
 import com.maternatrack.app.ui.components.KartuKosong
 import com.maternatrack.app.ui.components.KolomCari
 import com.maternatrack.app.ui.components.LayarUtama
-import com.maternatrack.app.ui.components.PilihanSegmen
+import com.maternatrack.app.ui.components.BarisPilihan
 import com.maternatrack.app.ui.components.TinggiKontrol
 import com.maternatrack.app.ui.components.RiwayatHariCard
 import com.maternatrack.app.ui.components.TombolIkonKecil
@@ -235,8 +227,9 @@ fun RiwayatScreen(
 }
 
 /**
- * Kepala daftar catatan: judul dengan tombol kalender dan urutan, pemilih mode Per hari/Cerita,
- * lalu kontrol milik mode itu (chip status atau kolom cari), dan penanda tanggal bila dipilih.
+ * Kepala daftar catatan: judul dengan tombol kalender dan urutan, lalu satu baris chip
+ * Semua, Lengkap, Belum lengkap (mode Per hari) dan Cerita (mode Cerita, dengan kolom cari
+ * di bawahnya), dan penanda tanggal bila dipilih.
  */
 @Composable
 private fun KontrolCatatan(
@@ -246,38 +239,30 @@ private fun KontrolCatatan(
     onKalender: () -> Unit,
     viewModel: RiwayatViewModel
 ) {
+    val modeCerita = s.pilihan.mode == ModeRiwayat.CERITA
     Column {
-        // Mode dipilih lewat judul bagian: judul aktif hitam, judul lain abu
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier
+            Text(
+                "Catatan Makan",
+                style = judul(20),
+                color = MtColor.Ink,
+                modifier = Modifier
                     .weight(1f)
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                for (m in ModeRiwayat.entries) {
-                    JudulTab(m.label, dipilih = m == s.pilihan.mode, onKlik = { viewModel.pilihMode(m) })
-                }
-            }
+                    .semantics { heading() }
+            )
             TombolPil(Icons.Rounded.CalendarMonth, label = null, deskripsi = "Pilih tanggal", onKlik = onKalender)
             Spacer(Modifier.width(8.dp))
             TombolPil(Icons.Rounded.SwapVert, label = s.pilihan.urutan.label, deskripsi = "Ubah urutan", onKlik = viewModel::ubahUrutan)
         }
         Spacer(Modifier.height(12.dp))
-        // Chip status hanya berarti untuk kartu hari; mode Cerita menggantinya dengan pencarian
-        AnimatedContent(
-            targetState = s.pilihan.mode,
-            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
-            label = "kontrolMode"
-        ) { mode ->
-            when (mode) {
-                ModeRiwayat.HARI -> PilihanSegmen(
-                    pilihan = FilterStatus.entries.map { it.label },
-                    terpilih = s.pilihan.filter.ordinal,
-                    onPilih = { viewModel.pilihFilter(FilterStatus.entries[it]) }
-                )
-                ModeRiwayat.CERITA -> KolomCari(kataCari, onCari, petunjuk = "Cari cerita, misal: tempe")
-            }
+        val status = FilterStatus.entries
+        BarisPilihan(
+            pilihan = status.map { it.label } + ModeRiwayat.CERITA.label,
+            terpilih = if (modeCerita) status.size else s.pilihan.filter.ordinal,
+            onPilih = { i -> if (i == status.size) viewModel.pilihMode(ModeRiwayat.CERITA) else viewModel.pilihFilter(status[i]) }
+        )
+        AnimatedVisibility(modeCerita, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            KolomCari(kataCari, onCari, petunjuk = "Cari cerita, misal: tempe", modifier = Modifier.padding(top = 12.dp))
         }
         val t = s.tanggalDipilih
         AnimatedVisibility(t != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -290,17 +275,18 @@ private fun KontrolCatatan(
 }
 
 /**
- * Kapsul lilac yang menyatakan daftar sedang dibatasi ke satu tanggal, dengan tombol hapus.
- * Bentuk dan tingginya sama dengan [PilihanSegmen] dan kolom cari.
+ * Kapsul putih bergaris tipis yang menyatakan daftar sedang dibatasi ke satu tanggal, dengan
+ * tombol hapus. Bentuk dan tingginya sama dengan kolom cari.
  */
 @Composable
 private fun PenandaTanggal(tanggal: LocalDate, onHapus: () -> Unit) {
     Row(
         Modifier
-            .padding(top = 8.dp)
+            .padding(top = 12.dp)
             .fillMaxWidth()
             .heightIn(min = TinggiKontrol)
-            .background(MtColor.Tint, CircleShape)
+            .background(MtColor.Surface, CircleShape)
+            .border(1.dp, MtColor.Line, CircleShape)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -340,7 +326,7 @@ private fun TombolPil(ikon: ImageVector, label: String?, deskripsi: String, onKl
             .heightIn(min = 40.dp)
             .widthIn(min = 40.dp)
             .ketukTekan(CircleShape, onClickLabel = deskripsi, onClick = onKlik)
-            .border(1.5.dp, MtColor.Line, CircleShape)
+            .border(1.dp, MtColor.Line, CircleShape)
             .semantics { if (label == null) contentDescription = deskripsi }
             .padding(start = if (label == null) 11.dp else 12.dp, end = if (label == null) 11.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -353,23 +339,6 @@ private fun TombolPil(ikon: ImageVector, label: String?, deskripsi: String, onKl
             }
         }
     }
-}
-
-/** Judul bagian yang sekaligus tab: aktif berwarna Ink, lainnya abu. */
-@Composable
-private fun JudulTab(label: String, dipilih: Boolean, onKlik: () -> Unit) {
-    val warna by animateColorAsState(if (dipilih) MtColor.Ink else MtColor.InkMuted, label = "judulTab")
-    Text(
-        label,
-        style = judul(20),
-        color = warna,
-        modifier = Modifier
-            .clip(RoundedCornerShape(MtRadius.Sm))
-            .selectable(selected = dipilih, role = Role.Tab, onClick = onKlik)
-            // Tanpa padding samping agar tepi kiri teks sejajar dengan judul bulan dan kartu
-            .padding(vertical = 10.dp)
-            .semantics { heading() }
-    )
 }
 
 /** Judul bulan yang menempel: nama bulan, jumlah isi, dan panah buka/tutup. */
@@ -422,7 +391,7 @@ internal fun PesanMingguan(pesan: String) {
 }
 
 /** Jarak vertikal standar antar bagian kartu mingguan. */
-internal val JarakKartu = 16.dp
+internal val JarakKartu = 12.dp
 
 @Composable
 internal fun Spasi() = Spacer(Modifier.height(JarakKartu))

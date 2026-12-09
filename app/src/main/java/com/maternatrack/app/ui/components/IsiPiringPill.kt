@@ -134,7 +134,7 @@ private fun KerangkaPill(
                 .height(68.dp)
                 .clip(RoundedCornerShape(MtRadius.Md))
                 .background(latar)
-                .border(1.5.dp, garis, RoundedCornerShape(MtRadius.Md))
+                .border(if (dipilih) 1.5.dp else 1.dp, garis, RoundedCornerShape(MtRadius.Md))
                 .clickable(onClick = onKlik)
                 .padding(start = 84.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically

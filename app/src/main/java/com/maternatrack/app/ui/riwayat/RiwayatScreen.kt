@@ -69,7 +69,6 @@ fun RiwayatScreen(
     listState: LazyListState,
     onCatat: () -> Unit,
     onBukaCatatan: (Long) -> Unit,
-    onRincianHari: (LocalDate) -> Unit,
     viewModel: RiwayatViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -164,7 +163,6 @@ fun RiwayatScreen(
                         ringkasan = hari,
                         hariIni = s.hariIni,
                         onBukaCatatan = onBukaCatatan,
-                        onRincianHari = { onRincianHari(hari.tanggal) },
                         modifier = Modifier.animateItem()
                     )
                 }
@@ -176,7 +174,6 @@ fun RiwayatScreen(
     if (kalenderTerbuka && pertama != null) {
         DialogKalender(
             judulDialog = "Lihat catatan tanggal",
-            teksKonfirmasi = "Tampilkan",
             awal = pertama,
             akhir = s.hariIni,
             // Kalender dibuka pada tanggal yang sedang ditampilkan, bukan selalu hari ini
@@ -185,7 +182,8 @@ fun RiwayatScreen(
                 kalenderTerbuka = false
                 viewModel.lompatKeTanggal(t)
             },
-            onTutup = { kalenderTerbuka = false }
+            onTutup = { kalenderTerbuka = false },
+            penanda = s.persenPerTanggal
         )
     }
 }

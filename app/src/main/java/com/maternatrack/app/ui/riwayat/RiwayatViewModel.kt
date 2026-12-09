@@ -40,7 +40,9 @@ data class RiwayatState(
     val bisaMaju: Boolean,
     val bisaMundur: Boolean,
     /** Tanggal catatan paling awal; batas bawah kalender. Null jika database kosong. */
-    val tanggalPertama: LocalDate?
+    val tanggalPertama: LocalDate?,
+    /** Persentase kelengkapan setiap tanggal yang punya catatan, untuk titik di kalender. */
+    val persenPerTanggal: Map<LocalDate, Int>
 ) {
     val databaseKosong: Boolean get() = tanggalPertama == null
     val jumlahCatatan: Int get() = bulan.sumOf { it.jumlahCatatan }
@@ -73,12 +75,12 @@ class RiwayatViewModel(
     }
 
     val state: StateFlow<RiwayatState?> = combine(
-        combine(catatanMinggu, catatanDaftar, ::Pair),
+        combine(catatanMinggu, catatanDaftar, catatanRepository.semuaCatatan, ::Triple),
         combine(mundur, tanggalDipilih, ::Pair),
         filter,
         pengaturanRepository.adaArahanSuplemen,
         catatanRepository.tanggalPertama
-    ) { (minggu, daftar), (m, dipilih), f, ada, pertama ->
+    ) { (minggu, daftar, semua), (m, dipilih), f, ada, pertama ->
         val hariIni = LocalDate.now()
         val rekap = rekapMingguan(akhirMinggu(hariIni, m), minggu, ada)
         val harian = ringkasHarian(daftar, ada)
@@ -95,7 +97,8 @@ class RiwayatViewModel(
             hariSebelumFilterStatus = harian.size,
             bisaMaju = m > 0,
             bisaMundur = pertama != null && pertama < rekap.awal,
-            tanggalPertama = pertama
+            tanggalPertama = pertama,
+            persenPerTanggal = ringkasHarian(semua, ada).associate { it.tanggal to it.persentase }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

@@ -2,7 +2,6 @@ package com.maternatrack.app.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -73,7 +71,7 @@ enum class TabUtama(val label: String, val ikon: ImageVector) {
 }
 
 /**
- * Navbar pendek di tengah bawah layar: Beranda, Riwayat, Edukasi, lalu tombol Profil Bunda.
+ * Navbar pendek di tengah bawah layar: Beranda, Riwayat, Edukasi, lalu ikon Profil Bunda.
  * Kapsul putih penanda tab mengikuti [posisi] pager (0..2, boleh pecahan saat digeser), jadi
  * ikut bergerak bersama jari. Di antara dua tab kapsul sedikit memanjang, lalu kembali.
  * Warna ikon berpindah bertahap sesuai jarak kapsul ke tab itu.
@@ -121,22 +119,15 @@ fun FloatingNavBar(
                 ItemTab(tab, posisi, tampil, onKlik = { onTab(tab) })
             }
         }
+        // Profil membuka lembar, bukan halaman; ikonnya sama ukuran dan warna dengan ikon tab
         Box(
             Modifier
-                .size(width = 60.dp, height = TinggiTab)
+                .size(width = LebarTab, height = TinggiTab)
                 .ketukTekan(BentukTab, onClickLabel = "Buka Profil Bunda", skalaTekan = 0.9f, onClick = onProfil)
                 .semantics { contentDescription = "Profil Bunda" },
             contentAlignment = Alignment.Center
         ) {
-            // Bulatan bergaris putih menandai Profil sebagai lembar, bukan tab
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .border(2.dp, MtColor.Surface, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Person, null, tint = MtColor.Surface, modifier = Modifier.size(24.dp))
-            }
+            Icon(Icons.Rounded.Person, null, tint = MtColor.Surface, modifier = Modifier.size(26.dp))
         }
     }
 }

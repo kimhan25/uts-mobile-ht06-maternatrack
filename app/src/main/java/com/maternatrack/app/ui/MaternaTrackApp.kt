@@ -57,7 +57,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.maternatrack.app.logic.materiUntuk
 import com.maternatrack.app.ui.beranda.BerandaScreen
-import com.maternatrack.app.ui.components.DetailHariSheet
 import com.maternatrack.app.ui.components.FloatingNavBar
 import com.maternatrack.app.ui.components.PesanOperasi
 import com.maternatrack.app.ui.components.PopupHariLengkap
@@ -81,7 +80,7 @@ private const val DURASI_TRANSISI = 260
 /**
  * Kerangka aplikasi: NavHost (Utama, Materi, Form, Detail). Tujuan Utama berisi pager tiga layar
  * (Beranda, Riwayat, Edukasi) yang bisa digeser ke samping. Di atasnya: navbar mengambang yang
- * mengikuti pager, toast hasil operasi, pop-up hari lengkap, lembar Profil, dan rincian hari.
+ * mengikuti pager, toast hasil operasi, pop-up hari lengkap, dan lembar Profil.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -108,8 +107,6 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
     var popupLengkap by rememberSaveable { mutableStateOf(false) }
     var pemicuLompat by remember { mutableIntStateOf(0) }
     var profilTerbuka by rememberSaveable { mutableStateOf(false) }
-    // Tanggal (epoch day) yang dibuka di lembar rincian hari; null = tertutup
-    var rincianHari by rememberSaveable { mutableStateOf<Long?>(null) }
 
     fun tampilkanHasil(hasil: HasilSimpan) {
         if (hasil.hariIniJadiLengkap) {
@@ -213,8 +210,7 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
                             TabUtama.RIWAYAT -> RiwayatScreen(
                                 listState = gulirRiwayat,
                                 onCatat = { nav.bukaDari(e, Rute.Form()) },
-                                onBukaCatatan = { id -> nav.bukaDari(e, Rute.Detail(id)) },
-                                onRincianHari = { t -> rincianHari = t.toEpochDay() }
+                                onBukaCatatan = { id -> nav.bukaDari(e, Rute.Detail(id)) }
                             )
                             TabUtama.EDUKASI -> EdukasiScreen(
                                 listState = gulirEdukasi,
@@ -305,22 +301,6 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
         }
     }
 
-    val epochRincian = rincianHari
-    if (epochRincian != null) {
-        val ringkasanFlow = remember(epochRincian) { appViewModel.ringkasanPada(LocalDate.ofEpochDay(epochRincian)) }
-        val ringkasan by ringkasanFlow.collectAsStateWithLifecycle(initialValue = null)
-        ringkasan?.let { r ->
-            DetailHariSheet(
-                ringkasan = r,
-                adaArahanSuplemen = adaArahanSuplemen,
-                onBukaCatatan = { id ->
-                    rincianHari = null
-                    nav.navigate(Rute.Detail(id))
-                },
-                onTutup = { rincianHari = null }
-            )
-        }
-    }
     if (profilTerbuka) {
         ProfilSheet(
             adaArahanSuplemen = adaArahanSuplemen,

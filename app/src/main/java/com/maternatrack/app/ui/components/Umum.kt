@@ -95,17 +95,6 @@ fun Bubble(
     }
 }
 
-/** Badge angka porsi (muncul jika porsi lebih dari 1). */
-@Composable
-fun BadgePorsi(porsi: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(18.dp).clip(CircleShape).background(MtColor.Primary),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("$porsi", style = judul(11), color = MtColor.Surface)
-    }
-}
-
 /**
  * Centang hijau: lingkaran Lime datar dengan centang putih yang "tergambar".
  * Path dari komponen "Centang hijau" di wireframe (viewBox 32).

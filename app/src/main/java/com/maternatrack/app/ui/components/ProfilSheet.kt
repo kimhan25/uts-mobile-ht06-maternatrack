@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,14 +109,16 @@ fun ProfilSheet(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("Profil Bunda", style = isi(13, 700), color = MtColor.InkMuted)
                     Text("Halo, ${nama.trim().ifEmpty { "Bunda" }}!", style = judul(22), color = MtColor.Ink)
+                    Text(
+                        usia?.let { "Minggu ke-${it.minggu}, trimester ${it.trimester}" } ?: "Profil Bunda",
+                        style = isi(13, 700),
+                        color = MtColor.InkMuted
+                    )
                 }
             }
 
-            KartuKehamilan(usia, hpl, onUbah = { kalenderTerbuka = true })
-
-            FieldNama(nama, onUbahNama)
+            KartuDataBunda(nama, onUbahNama, usia, hpl, onUbahHpl = { kalenderTerbuka = true })
 
             Row(
                 Modifier
@@ -173,7 +174,6 @@ fun ProfilSheet(
     if (kalenderTerbuka) {
         DialogKalender(
             judulDialog = "Hari perkiraan lahir (HPL)",
-            teksKonfirmasi = "Simpan",
             awal = hariIni,
             akhir = hariIni.plusDays(HARI_KEHAMILAN),
             terpilih = hpl ?: hariIni.plusDays(HARI_KEHAMILAN / 2),
@@ -186,61 +186,62 @@ fun ProfilSheet(
     }
 }
 
-/** Usia kehamilan dengan bilah 40 minggu yang terbagi tiga trimester; ketuk untuk mengubah HPL. */
+/**
+ * Data Bunda dalam satu kartu bergaris: nama panggilan dan HPL (opsional). Usia kehamilan
+ * dan bilah trimester baru muncul setelah HPL diisi, jadi kartu tetap ringkas bila dikosongkan.
+ */
 @Composable
-private fun KartuKehamilan(usia: UsiaKehamilan?, hpl: LocalDate?, onUbah: () -> Unit) {
+private fun KartuDataBunda(
+    nama: String,
+    onUbahNama: (String) -> Unit,
+    usia: UsiaKehamilan?,
+    hpl: LocalDate?,
+    onUbahHpl: () -> Unit
+) {
     Column(
         Modifier
-            .fillMaxWidth()
-            .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Ubah HPL", skalaTekan = 0.98f, onClick = onUbah)
             .kartu()
-            .padding(16.dp)
             .animateContentSize()
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FieldNama(nama, onUbahNama, Modifier.padding(16.dp))
+        HorizontalDivider(color = MtColor.Line)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Atur HPL", skalaTekan = 0.98f, onClick = onUbahHpl)
+                .padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f)) {
-                Text("Usia kehamilan", style = isi(12, 700), color = MtColor.InkMuted)
+                Text("Hari perkiraan lahir (HPL)", style = judul(15), color = MtColor.Ink)
                 Text(
-                    if (usia == null) "Belum diisi" else "Minggu ke-${usia.minggu}",
-                    style = judul(22),
-                    color = MtColor.Ink
+                    hpl?.let { formatPanjang(it) + " ${it.year}" } ?: "Opsional",
+                    style = isi(13, 700),
+                    color = if (hpl == null) MtColor.InkMuted else MtColor.Ink
                 )
             }
-            if (usia != null) {
-                Text(
-                    "Trimester ${usia.trimester}",
-                    style = isi(12, 800),
-                    color = MtColor.MelonDeep,
-                    modifier = Modifier
-                        .background(MtColor.PinkSoft, RoundedCornerShape(MtRadius.Xs))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            } else {
-                Text(
-                    "Isi HPL",
-                    style = isi(13, 800),
-                    color = MtColor.Surface,
-                    modifier = Modifier
-                        .background(MtColor.Primary, CircleShape)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
+            Text(
+                if (hpl == null) "Atur" else "Ubah",
+                style = isi(13, 800),
+                color = MtColor.Primary
+            )
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MtColor.Primary, modifier = Modifier.size(20.dp))
         }
-        if (usia != null && hpl != null) {
-            Spacer(Modifier.height(14.dp))
-            BilahKehamilan(usia.kemajuan)
-            Spacer(Modifier.height(6.dp))
-            Row {
-                for (t in listOf("Trimester 1", "Trimester 2", "Trimester 3")) {
-                    Text(t, style = isi(11, 700), color = MtColor.InkMuted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        if (usia != null) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                BilahKehamilan(usia.kemajuan)
+                Spacer(Modifier.height(6.dp))
+                Row {
+                    for (t in 1..3) {
+                        Text(
+                            "Trimester $t",
+                            style = isi(11, if (t == usia.trimester) 800 else 700),
+                            color = if (t == usia.trimester) MtColor.Primary else MtColor.InkMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MtColor.Line)
-            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("HPL", style = isi(13, 700), color = MtColor.InkMuted, modifier = Modifier.width(40.dp))
-                Text(formatPanjang(hpl) + " ${hpl.year}", style = isi(14, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MtColor.InkMuted, modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -267,10 +268,10 @@ private fun BilahKehamilan(kemajuan: Float) {
 
 /** Kolom nama panggilan untuk sapaan di Beranda; kosong berarti "Bunda". */
 @Composable
-private fun FieldNama(nama: String, onUbah: (String) -> Unit) {
-    Column {
+private fun FieldNama(nama: String, onUbah: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Nama panggilan", style = judul(16), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Text("Nama panggilan", style = judul(15), color = MtColor.Ink, modifier = Modifier.weight(1f))
             Text("${nama.length}/$NAMA_MAKS", style = isi(12, 700), color = MtColor.InkMuted)
         }
         Spacer(Modifier.height(8.dp))
@@ -285,8 +286,8 @@ private fun FieldNama(nama: String, onUbah: (String) -> Unit) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
+                        .heightIn(min = 48.dp)
+                        .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {

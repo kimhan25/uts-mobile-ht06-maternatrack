@@ -33,9 +33,6 @@ fun formatPendek(t: LocalDate) = "${t.dayOfMonth} ${bulanPendek(t)}"
 /** "Desember 2026" */
 fun formatBulanPanjang(b: YearMonth) = "${NAMA_BULAN[b.monthValue - 1]} ${b.year}"
 
-/** "Okt 2026" */
-fun formatBulan(t: LocalDate) = "${bulanPendek(t)} ${t.year}"
-
 /**
  * Rentang tanggal ringkas untuk judul minggu:
  * "21 – 27 Okt 2026", "28 Sep – 4 Okt 2026", atau "29 Des 2025 – 4 Jan 2026".

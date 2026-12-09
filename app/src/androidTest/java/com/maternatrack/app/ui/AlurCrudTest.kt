@@ -24,7 +24,8 @@ import org.junit.runner.RunWith
 
 /**
  * Alur utama dari ujung ke ujung: tambah (dengan validasi), lihat daftar, buka detail,
- * ubah, batal hapus, lalu hapus. Database dikosongkan sebelum test dimulai.
+ * ubah, batal hapus, lalu hapus. Database dikosongkan dan pengaturan dikembalikan ke default
+ * sebelum test dimulai.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -37,6 +38,8 @@ class AlurCrudTest {
     fun kosongkanDatabase() {
         val app = ApplicationProvider.getApplicationContext<MaternaTrackApplication>()
         runBlocking { app.container.catatanRepository.hapusSemua() }
+        // Pengaturan default agar teks "x dari 6 kelompok" tidak bergantung pada sisa uji manual
+        app.container.pengaturanRepository.ubahArahanSuplemen(true)
     }
 
     private fun tunggu(teks: String) = compose.waitUntilAtLeastOneExists(hasText(teks), 5_000)
@@ -59,7 +62,7 @@ class AlurCrudTest {
 
         // Daftar menampilkan catatan; buka detailnya
         compose.onNodeWithContentDescription("Riwayat").performClick()
-        tunggu("1 waktu makan dicatat")
+        tunggu("1 dari 6 kelompok gizi")
         compose.onNodeWithText("1 catatan").assertExists()
         // Aksi klik lewat semantics: baris bisa saja tepat di bawah navbar mengambang
         compose.onNode(hasText("Sarapan") and hasClickAction())

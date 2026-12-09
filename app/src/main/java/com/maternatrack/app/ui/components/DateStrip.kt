@@ -6,9 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,25 +22,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditCalendar
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.maternatrack.app.R
 import com.maternatrack.app.logic.HARI_MUNDUR_MAKS
-import com.maternatrack.app.logic.formatBulan
+import com.maternatrack.app.logic.formatBulanPanjang
 import com.maternatrack.app.logic.formatPanjang
 import com.maternatrack.app.logic.hariPendek
 import com.maternatrack.app.ui.theme.MtColor
@@ -50,10 +42,11 @@ import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
- * Field tanggal: strip 7 hari terakhir + tombol bulan yang membuka DatePickerDialog.
- * Kalender hanya mengizinkan hari ini sampai [HARI_MUNDUR_MAKS] hari sebelumnya.
+ * Field tanggal: strip 7 hari terakhir (hari ini sampai [HARI_MUNDUR_MAKS] hari sebelumnya),
+ * yaitu seluruh tanggal yang boleh dicatat, sehingga tidak perlu kalender terpisah.
  */
 @Composable
 fun DateStrip(
@@ -64,29 +57,12 @@ fun DateStrip(
     error: String?,
     pemicuError: Int
 ) {
-    var dialogTerbuka by remember { mutableStateOf(false) }
-
-    // Strip selalu 7 lingkaran (muat di layar) berakhir di hari ini; batas yang lebih jauh lewat kalender
-    val hari = (6L downTo 0L).map { hariIni.minusDays(it) }
+    val hari = (HARI_MUNDUR_MAKS downTo 0L).map { hariIni.minusDays(it) }
 
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Tanggal", style = isi(13, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(MtRadius.Sm))
-                    .background(MtColor.Surface)
-                    .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Sm))
-                    .clickable { dialogTerbuka = true }
-                    .padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(painterResource(R.drawable.art_kalender), null, Modifier.size(24.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(formatBulan(terpilih), style = isi(13, 800), color = MtColor.Ink)
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = MtColor.InkMuted, modifier = Modifier.size(18.dp))
-            }
+            Text(formatBulanPanjang(YearMonth.from(terpilih)), style = isi(13, 700), color = MtColor.InkMuted)
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -141,17 +117,6 @@ fun DateStrip(
         FieldError(error, pemicuError, Modifier.padding(top = 6.dp))
     }
 
-    if (dialogTerbuka) {
-        DialogKalender(
-            judulDialog = "Pilih tanggal makan",
-            teksKonfirmasi = "Pilih",
-            awal = hariIni.minusDays(HARI_MUNDUR_MAKS),
-            akhir = hariIni,
-            terpilih = terpilih,
-            onPilih = { onPilih(it); dialogTerbuka = false },
-            onTutup = { dialogTerbuka = false }
-        )
-    }
 }
 
 @Composable

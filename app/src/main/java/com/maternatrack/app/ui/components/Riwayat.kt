@@ -29,7 +29,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.logic.formatKartu
@@ -103,11 +107,12 @@ fun ChipStatus(ringkasan: RingkasanHarian, modifier: Modifier = Modifier) {
 
 /**
  * Satu waktu makan: ilustrasi waktu, nama, ilustrasi isi piring (angka kecil jika porsi lebih
- * dari 1), lalu cerita dalam kotak kutipan. Ketuk untuk membuka Detail.
+ * dari 1), lalu cerita dalam kotak kutipan. Ketuk untuk membuka Detail. Dipakai kartu hari di
+ * Riwayat dan kartu piring hari ini di Beranda.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
+fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -125,10 +130,7 @@ private fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Urutkan sesuai urutan enum agar tampilan konsisten
-                for (k in KelompokMakanan.entries.filter { it in c.porsi }) {
-                    ThumbPorsi(k.gambar, k.warna.mid, c.porsi.getValue(k))
-                }
-                if (c.minumSuplemen) ThumbPorsi(Suplemen.GAMBAR, Suplemen.warna.mid, 1)
+                IsiPiringThumb(c)
             }
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -141,9 +143,12 @@ private fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
     }
 }
 
-/** Cerita Bunda dalam kotak kutipan lilac dengan ikon balon pesan, sama seperti di Detail. */
+/**
+ * Cerita Bunda dalam kotak kutipan lilac dengan ikon balon pesan, sama di Riwayat dan Detail.
+ * Kata yang sedang dicari ([sorot]) ditandai stabilo kuning agar mudah ditemukan.
+ */
 @Composable
-fun KutipanCerita(cerita: String, modifier: Modifier = Modifier, maksBaris: Int = 3) {
+fun KutipanCerita(cerita: String, modifier: Modifier = Modifier, maksBaris: Int = 3, sorot: String = "") {
     Row(
         modifier
             .fillMaxWidth()
@@ -161,13 +166,87 @@ fun KutipanCerita(cerita: String, modifier: Modifier = Modifier, maksBaris: Int 
         )
         Spacer(Modifier.width(10.dp))
         Text(
-            "“$cerita”",
+            tandaiKata("“$cerita”", sorot),
             style = isi(13, 700).copy(fontStyle = FontStyle.Italic),
             color = MtColor.Ink,
             maxLines = maksBaris,
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+/** Menandai setiap kemunculan [kata] (tanpa membedakan huruf besar-kecil) dengan stabilo kuning. */
+internal fun tandaiKata(teks: String, kata: String): AnnotatedString {
+    val cari = kata.trim()
+    if (cari.isEmpty()) return AnnotatedString(teks)
+    return buildAnnotatedString {
+        append(teks)
+        var mulai = teks.indexOf(cari, ignoreCase = true)
+        while (mulai >= 0) {
+            addStyle(
+                SpanStyle(background = MtColor.LemonMid, fontWeight = FontWeight.ExtraBold),
+                mulai,
+                mulai + cari.length
+            )
+            mulai = teks.indexOf(cari, mulai + cari.length, ignoreCase = true)
+        }
+    }
+}
+
+/**
+ * Kartu jurnal satu cerita: ilustrasi dan nama waktu makan, tanggal, cerita dalam kotak kutipan
+ * (tidak dipotong), lalu ilustrasi isi piringnya. Ketuk untuk membuka Detail.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun KartuCerita(
+    c: CatatanMakan,
+    hariIni: LocalDate,
+    sorot: String,
+    onKlik: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier
+            .kartu()
+            .ketukTekan(
+                RoundedCornerShape(MtRadius.Lg),
+                onClickLabel = "Buka detail ${c.waktu.label}",
+                skalaTekan = 0.98f,
+                onClick = onKlik
+            )
+            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(c.waktu.gambar), null, Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(c.waktu.label, style = isi(14, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Text(formatKartu(c.tanggal, hariIni), style = isi(12, 800), color = MtColor.InkMuted)
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MtColor.InkMuted,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        KutipanCerita(c.cerita, Modifier.padding(end = 4.dp), maksBaris = Int.MAX_VALUE, sorot = sorot)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            IsiPiringThumb(c)
+        }
+    }
+}
+
+/** Ilustrasi isi piring satu catatan, urut sesuai urutan kelompok, suplemen paling akhir. */
+@Composable
+private fun IsiPiringThumb(c: CatatanMakan) {
+    for (k in KelompokMakanan.entries.filter { it in c.porsi }) {
+        ThumbPorsi(k.gambar, k.warna.mid, c.porsi.getValue(k))
+    }
+    if (c.minumSuplemen) ThumbPorsi(Suplemen.GAMBAR, Suplemen.warna.mid, 1)
 }
 
 /** Thumbnail kelompok dengan badge porsi jika lebih dari 1. */

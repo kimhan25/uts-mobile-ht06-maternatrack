@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.model.KelompokMakanan
 import com.maternatrack.app.model.RingkasanHarian
@@ -26,16 +28,37 @@ import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
 
 /**
- * Ringkasan hari ini: cincin persentase, jumlah komponen terpenuhi,
- * dan 6 bubble kelompok yang menyala jika sudah terpenuhi.
+ * Ringkasan hari ini: cincin persentase, jumlah komponen terpenuhi, 6 bubble kelompok yang
+ * menyala jika sudah terpenuhi, lalu setiap waktu makan yang sudah dicatat hari ini dengan
+ * baris yang sama seperti kartu hari di Riwayat (garis pemisah penuh, ketuk untuk Detail).
  */
 @Composable
-fun PiringHariIniCard(ringkasan: RingkasanHarian, adaArahanSuplemen: Boolean, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .kartu()
-            .padding(horizontal = 16.dp, vertical = 18.dp)
-    ) {
+fun PiringHariIniCard(
+    ringkasan: RingkasanHarian,
+    adaArahanSuplemen: Boolean,
+    onBukaCatatan: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.kartu()) {
+        RingkasanPiring(ringkasan, adaArahanSuplemen)
+        for ((i, c) in ringkasan.catatan.withIndex()) {
+            HorizontalDivider(thickness = 1.dp, color = MtColor.Line)
+            BarisCatatan(
+                c,
+                onKlik = { onBukaCatatan(c.id) },
+                bentuk = if (i == ringkasan.catatan.lastIndex) {
+                    RoundedCornerShape(bottomStart = MtRadius.Lg, bottomEnd = MtRadius.Lg)
+                } else {
+                    RectangleShape
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RingkasanPiring(ringkasan: RingkasanHarian, adaArahanSuplemen: Boolean) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CincinProgres(ringkasan.persentase)
             Spacer(Modifier.width(12.dp))

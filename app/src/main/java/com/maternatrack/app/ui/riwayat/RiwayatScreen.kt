@@ -1,14 +1,14 @@
 package com.maternatrack.app.ui.riwayat
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.ui.graphics.graphicsLayer
-import com.maternatrack.app.logic.Urutan
-import com.maternatrack.app.logic.formatPendek
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,22 +22,30 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -45,26 +53,34 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maternatrack.app.R
 import com.maternatrack.app.logic.FilterStatus
+import com.maternatrack.app.logic.ModeRiwayat
 import com.maternatrack.app.logic.formatBulanPanjang
+import com.maternatrack.app.logic.formatPanjang
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.AppBar
 import com.maternatrack.app.ui.components.ChipFilter
 import com.maternatrack.app.ui.components.DialogKalender
 import com.maternatrack.app.ui.components.JudulLayar
+import com.maternatrack.app.ui.components.KartuCerita
 import com.maternatrack.app.ui.components.KartuKosong
+import com.maternatrack.app.ui.components.KolomCari
 import com.maternatrack.app.ui.components.LayarUtama
+import com.maternatrack.app.ui.components.PilihanSegmen
 import com.maternatrack.app.ui.components.RiwayatHariCard
+import com.maternatrack.app.ui.components.TombolIkonKecil
 import com.maternatrack.app.ui.components.ketukTekan
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
+import java.time.LocalDate
 
 /**
- * Riwayat: grafik minggu di atas, lalu seluruh catatan dikelompokkan per bulan. Judul bulan
- * menempel saat digulir dan bisa diketuk untuk membuka atau menutup isinya (bawaan: hanya bulan
- * pertama terbuka). Urutan Terbaru/Terlama. Filter: tanggal (batang grafik atau kalender),
- * status kelengkapan, dan "Ada cerita" untuk melihat semua cerita Bunda sekaligus.
+ * Riwayat: grafik minggu di atas, lalu seluruh catatan dalam dua mode. Per hari menampilkan
+ * kartu hari dengan filter status kelengkapan; Cerita menampilkan jurnal semua cerita Bunda
+ * dengan pencarian. Keduanya dikelompokkan per bulan (judul menempel saat digulir, bisa
+ * dibuka-tutup; bawaan hanya bulan pertama terbuka), memakai urutan Terbaru/Terlama yang
+ * sama, dan bisa dibatasi ke satu tanggal lewat batang grafik atau kalender.
  */
 @Composable
 fun RiwayatScreen(
@@ -76,8 +92,10 @@ fun RiwayatScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val s = state
     var kalenderTerbuka by rememberSaveable { mutableStateOf(false) }
+    // Teks pencarian disimpan di layar agar kursor tidak melompat; ViewModel menerima salinannya
+    var kataCari by rememberSaveable { mutableStateOf("") }
 
-    // Jarak lebih rapat karena daftar berisi banyak kartu hari
+    // Jarak lebih rapat karena daftar berisi banyak kartu
     LayarUtama(listState, jarak = 16.dp) {
         item(key = "appbar") { AppBar() }
         item(key = "judul") {
@@ -111,73 +129,45 @@ fun RiwayatScreen(
                 onPilihTanggal = viewModel::pilihTanggal
             )
         }
-        item(key = "filter") {
-            Column {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Catatan Makan",
-                        style = judul(20),
-                        color = MtColor.Ink,
-                        modifier = Modifier
-                            .weight(1f)
-                            .semantics { heading() }
-                    )
-                    TombolUrutan(s.pilihan.urutan, onKlik = viewModel::ubahUrutan)
-                }
-                Spacer(Modifier.height(12.dp))
-                // Semua filter terlihat sekaligus dalam dua baris (tidak digeser ke samping agar tidak
-                // berebut gestur dengan geser antar tab): status kelengkapan, lalu tanggal dan cerita
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (f in FilterStatus.entries) {
-                        ChipFilter(f.label, dipilih = f == s.pilihan.filter, onKlik = { viewModel.pilihFilter(f) })
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val t = s.tanggalDipilih
-                    if (t == null) {
-                        ChipFilter("Tanggal", dipilih = false, onKlik = { kalenderTerbuka = true }, ikon = Icons.Rounded.CalendarMonth)
-                    } else {
-                        ChipFilter(
-                            formatPendek(t),
-                            dipilih = true,
-                            onKlik = viewModel::hapusPilihanTanggal,
-                            ikon = Icons.Rounded.CalendarMonth,
-                            ikonAkhir = Icons.Rounded.Close
-                        )
-                    }
-                    ChipFilter(
-                        "Ada cerita",
-                        dipilih = s.pilihan.hanyaBercerita,
-                        onKlik = viewModel::ubahHanyaBercerita,
-                        ikon = Icons.Rounded.ChatBubbleOutline
-                    )
-                }
-            }
+        item(key = "kontrol") {
+            KontrolCatatan(
+                s = s,
+                kataCari = kataCari,
+                onCari = {
+                    kataCari = it
+                    viewModel.cari(it)
+                },
+                onKalender = { kalenderTerbuka = true },
+                viewModel = viewModel
+            )
         }
 
-        if (s.bulan.isEmpty()) {
-            item(key = "kosong_filter") {
-                val pesan = when {
-                    s.hariSebelumFilter == 0 -> "Belum ada catatan pada tanggal ini."
-                    s.pilihan.hanyaBercerita -> "Belum ada catatan yang berisi cerita di sini."
-                    s.pilihan.filter == FilterStatus.LENGKAP -> "Belum ada hari yang lengkap di sini."
-                    else -> "Semua hari di sini sudah lengkap. Hebat, Bunda!"
-                }
+        val mode = s.pilihan.mode
+        val kosong = when (mode) {
+            ModeRiwayat.HARI -> s.bulan.isEmpty()
+            ModeRiwayat.CERITA -> s.cerita.isEmpty()
+        }
+        if (kosong) {
+            item(key = "kosong_${mode.name}") {
                 KartuKosong(
                     gambar = R.drawable.art_piring_kosong,
-                    judulKosong = "Tidak ada yang cocok",
-                    pesan = pesan
+                    judulKosong = if (mode == ModeRiwayat.CERITA && s.pilihan.kataCari.isBlank()) {
+                        "Belum ada cerita"
+                    } else {
+                        "Tidak ada yang cocok"
+                    },
+                    pesan = pesanKosong(s),
+                    modifier = Modifier.animateItem()
                 )
             }
-        } else {
+        } else if (mode == ModeRiwayat.HARI) {
             for (b in s.bulan) {
                 val terbuka = b.bulan in s.bulanTerbuka
                 // Judul bulan menempel di puncak layar dan bisa diketuk untuk membuka atau menutup isinya
-                stickyHeader(key = "bulan_${b.bulan}") {
+                stickyHeader(key = "hari_bulan_${b.bulan}") {
                     JudulBulan(
                         formatBulanPanjang(b.bulan),
-                        b.jumlahCatatan,
+                        "${b.jumlahCatatan} catatan",
                         terbuka = terbuka,
                         onKlik = { viewModel.bukaTutupBulan(b.bulan, s.bulanTerbuka) }
                     )
@@ -187,9 +177,32 @@ fun RiwayatScreen(
                     items(b.hari, key = { "hari_${it.ringkasan.tanggal}" }) { hari ->
                         RiwayatHariCard(
                             ringkasan = hari.ringkasan,
-                            catatan = hari.tampil,
+                            catatan = hari.catatan,
                             hariIni = s.hariIni,
                             onBukaCatatan = onBukaCatatan,
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+            }
+        } else {
+            for (b in s.cerita) {
+                val terbuka = b.bulan in s.bulanTerbuka
+                stickyHeader(key = "cerita_bulan_${b.bulan}") {
+                    JudulBulan(
+                        formatBulanPanjang(b.bulan),
+                        "${b.catatan.size} cerita",
+                        terbuka = terbuka,
+                        onKlik = { viewModel.bukaTutupBulan(b.bulan, s.bulanTerbuka) }
+                    )
+                }
+                if (terbuka) {
+                    items(b.catatan, key = { "cerita_${it.id}" }) { c ->
+                        KartuCerita(
+                            c = c,
+                            hariIni = s.hariIni,
+                            sorot = s.pilihan.kataCari,
+                            onKlik = { onBukaCatatan(c.id) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -216,28 +229,129 @@ fun RiwayatScreen(
     }
 }
 
-/** Tombol urutan: Terbaru atau Terlama, ketuk untuk membalik. */
+/**
+ * Kepala daftar catatan: judul dengan tombol kalender dan urutan, pemilih mode Per hari/Cerita,
+ * lalu kontrol milik mode itu (chip status atau kolom cari), dan penanda tanggal bila dipilih.
+ */
 @Composable
-private fun TombolUrutan(urutan: Urutan, onKlik: () -> Unit) {
-    Row(
-        Modifier
-            .heightIn(min = 40.dp)
-            .ketukTekan(CircleShape, onClickLabel = "Ubah urutan", onClick = onKlik)
-            .border(1.5.dp, MtColor.Line, CircleShape)
-            .padding(start = 12.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Rounded.SwapVert, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        AnimatedContent(targetState = urutan.label, label = "labelUrutan") { label ->
-            Text(label, style = isi(13, 800), color = MtColor.Ink)
+private fun KontrolCatatan(
+    s: RiwayatState,
+    kataCari: String,
+    onCari: (String) -> Unit,
+    onKalender: () -> Unit,
+    viewModel: RiwayatViewModel
+) {
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Catatan Makan",
+                style = judul(20),
+                color = MtColor.Ink,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() }
+            )
+            TombolPil(Icons.Rounded.CalendarMonth, label = null, deskripsi = "Pilih tanggal", onKlik = onKalender)
+            Spacer(Modifier.width(8.dp))
+            TombolPil(Icons.Rounded.SwapVert, label = s.pilihan.urutan.label, deskripsi = "Ubah urutan", onKlik = viewModel::ubahUrutan)
+        }
+        Spacer(Modifier.height(14.dp))
+        PilihanSegmen(
+            pilihan = ModeRiwayat.entries.map { it.label },
+            terpilih = s.pilihan.mode.ordinal,
+            onPilih = { viewModel.pilihMode(ModeRiwayat.entries[it]) }
+        )
+        Spacer(Modifier.height(12.dp))
+        // Chip status hanya berarti untuk kartu hari; mode Cerita menggantinya dengan pencarian
+        AnimatedContent(
+            targetState = s.pilihan.mode,
+            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
+            label = "kontrolMode"
+        ) { mode ->
+            when (mode) {
+                ModeRiwayat.HARI -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (f in FilterStatus.entries) {
+                        ChipFilter(f.label, dipilih = f == s.pilihan.filter, onKlik = { viewModel.pilihFilter(f) })
+                    }
+                }
+                ModeRiwayat.CERITA -> KolomCari(kataCari, onCari, petunjuk = "Cari cerita, misal: tempe")
+            }
+        }
+        val t = s.tanggalDipilih
+        AnimatedVisibility(t != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            // Simpan tanggal terakhir agar teks tidak hilang selama animasi keluar
+            var terakhir by remember { mutableStateOf(t) }
+            if (t != null) terakhir = t
+            PenandaTanggal(terakhir ?: s.hariIni, onHapus = viewModel::hapusPilihanTanggal)
         }
     }
 }
 
-/** Judul bulan yang menempel: nama bulan, jumlah catatan, dan panah buka/tutup. */
+/** Baris lilac yang menyatakan daftar sedang dibatasi ke satu tanggal, dengan tombol hapus. */
 @Composable
-private fun JudulBulan(bulan: String, jumlah: Int, terbuka: Boolean, onKlik: () -> Unit) {
+private fun PenandaTanggal(tanggal: LocalDate, onHapus: () -> Unit) {
+    Row(
+        Modifier
+            .padding(top = 12.dp)
+            .fillMaxWidth()
+            .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
+            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.CalendarMonth, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "${formatPanjang(tanggal)} ${tanggal.year}",
+            style = isi(13, 800),
+            color = MtColor.Ink,
+            modifier = Modifier.weight(1f)
+        )
+        TombolIkonKecil(Icons.Rounded.Close, "Tampilkan semua tanggal", onHapus)
+    }
+}
+
+private fun pesanKosong(s: RiwayatState): String {
+    val p = s.pilihan
+    return when (p.mode) {
+        ModeRiwayat.CERITA -> when {
+            p.kataCari.isNotBlank() -> "Tidak ada cerita yang memuat “${p.kataCari.trim()}”."
+            s.tanggalDipilih != null -> "Tidak ada cerita pada tanggal ini."
+            else -> "Cerita yang Bunda tulis saat mencatat makan akan terkumpul di sini."
+        }
+        ModeRiwayat.HARI -> when {
+            s.hariSebelumFilter == 0 -> "Belum ada catatan pada tanggal ini."
+            p.filter == FilterStatus.LENGKAP -> "Belum ada hari yang lengkap di sini."
+            else -> "Semua hari di sini sudah lengkap. Hebat, Bunda!"
+        }
+    }
+}
+
+/** Tombol pil bergaris (kalender, urutan): ikon pink dan label opsional yang beranimasi. */
+@Composable
+private fun TombolPil(ikon: ImageVector, label: String?, deskripsi: String, onKlik: () -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = 40.dp)
+            .widthIn(min = 40.dp)
+            .ketukTekan(CircleShape, onClickLabel = deskripsi, onClick = onKlik)
+            .border(1.5.dp, MtColor.Line, CircleShape)
+            .semantics { if (label == null) contentDescription = deskripsi }
+            .padding(start = if (label == null) 11.dp else 12.dp, end = if (label == null) 11.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(ikon, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
+        if (label != null) {
+            Spacer(Modifier.width(6.dp))
+            AnimatedContent(targetState = label, label = "labelTombol") { l ->
+                Text(l, style = isi(13, 800), color = MtColor.Ink)
+            }
+        }
+    }
+}
+
+/** Judul bulan yang menempel: nama bulan, jumlah isi, dan panah buka/tutup. */
+@Composable
+private fun JudulBulan(bulan: String, jumlah: String, terbuka: Boolean, onKlik: () -> Unit) {
     val putar by animateFloatAsState(if (terbuka) 180f else 0f, label = "panahBulan")
     Row(
         Modifier
@@ -255,7 +369,7 @@ private fun JudulBulan(bulan: String, jumlah: Int, terbuka: Boolean, onKlik: () 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(bulan, style = judul(17), color = MtColor.Ink, modifier = Modifier.weight(1f))
-        Text("$jumlah catatan", style = isi(13, 800), color = MtColor.InkMuted)
+        Text(jumlah, style = isi(13, 800), color = MtColor.InkMuted)
         Spacer(Modifier.width(6.dp))
         Icon(
             Icons.Rounded.KeyboardArrowDown,

@@ -58,7 +58,7 @@ import com.maternatrack.app.ui.theme.judul
 import java.time.LocalDate
 
 /**
- * Dashboard: nama dan deskripsi aplikasi, piring hari ini, tombol ke form,
+ * Dashboard: nama dan deskripsi aplikasi, piring hari ini beserta catatan hari ini, tombol ke form,
  * dan rekap 7 hari terakhir dari database (jumlah catatan, komponen tercatat,
  * persentase checklist, komponen yang paling sering belum dicatat).
  */
@@ -68,6 +68,7 @@ fun BerandaScreen(
     pemicuLompat: Int,
     onCatat: () -> Unit,
     onRiwayat: () -> Unit,
+    onBukaCatatan: (Long) -> Unit,
     onEdukasi: () -> Unit,
     onMateriKomponen: (KomponenGizi) -> Unit,
     viewModel: BerandaViewModel = viewModel(factory = PenyediaViewModel.Factory)
@@ -89,7 +90,7 @@ fun BerandaScreen(
         if (s != null) {
             item(key = "piring") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PiringHariIniCard(s.ringkasanHariIni, s.adaArahanSuplemen)
+                    PiringHariIniCard(s.ringkasanHariIni, s.adaArahanSuplemen, onBukaCatatan)
                     // Label umum: form tetap bisa memilih tanggal dan waktu makan mana pun
                     TombolUtama("Catat Makan", onCatat, ikon = Icons.Rounded.AddCircleOutline)
                 }

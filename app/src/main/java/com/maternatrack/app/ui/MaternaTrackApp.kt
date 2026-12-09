@@ -150,6 +150,8 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
     }
     val diUjung = gulirAktif != null && (!gulirAktif.canScrollBackward || !gulirAktif.canScrollForward)
     val keyboardTerbuka = WindowInsets.isImeVisible
+    // Setelah mengetik (misalnya mencari cerita) daftar bisa memendek; navbar dimunculkan kembali
+    LaunchedEffect(keyboardTerbuka) { if (!keyboardTerbuka) navDiminta = true }
     val geserNav = animateFloatAsState(
         if (tabAktif != null && (navDiminta || diUjung) && !keyboardTerbuka) 0f else 1f,
         spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
@@ -204,6 +206,7 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
                                 pemicuLompat = pemicuLompat,
                                 onCatat = { nav.bukaDari(e, Rute.Form()) },
                                 onRiwayat = { pindahTab(TabUtama.RIWAYAT) },
+                                onBukaCatatan = { id -> nav.bukaDari(e, Rute.Detail(id)) },
                                 onEdukasi = { pindahTab(TabUtama.EDUKASI) },
                                 onMateriKomponen = { k -> nav.bukaDari(e, Rute.Materi(materiUntuk(k).id)) }
                             )

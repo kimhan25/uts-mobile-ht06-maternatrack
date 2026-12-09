@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,14 +60,17 @@ class AlurCrudTest {
         compose.onNodeWithContentDescription("Tambah Makanan pokok").performScrollTo().performClick()
         compose.onNodeWithText("Simpan Catatan").performClick()
         tunggu("Sarapan tercatat")
+        // Catatan hari ini langsung tampil di kartu Piring hari ini di Beranda
+        compose.onNode(hasText("Sarapan") and hasClickAction()).assertExists()
 
-        // Daftar menampilkan catatan; buka detailnya
+        // Daftar Riwayat menampilkan catatan; buka detailnya
         compose.onNodeWithContentDescription("Riwayat").performClick()
         tunggu("1 dari 6 kelompok gizi")
         compose.onNodeWithText("1 catatan").assertExists()
-        // Aksi klik lewat semantics: baris bisa saja tepat di bawah navbar mengambang
-        compose.onNode(hasText("Sarapan") and hasClickAction())
-            .performScrollTo()
+        // Baris yang sama juga ada di halaman Beranda yang masih tersusun di pager; keduanya
+        // membuka catatan yang sama. Aksi klik lewat semantics: baris bisa di bawah navbar
+        compose.onAllNodes(hasText("Sarapan") and hasClickAction())
+            .onLast()
             .performSemanticsAction(SemanticsActions.OnClick)
         tunggu("Detail Catatan")
         compose.onNodeWithText("1 porsi").assertExists()

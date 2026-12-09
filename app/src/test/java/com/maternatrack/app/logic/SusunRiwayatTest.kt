@@ -36,7 +36,7 @@ class SusunRiwayatTest {
 
     @Test
     fun terbaruMengelompokkanPerBulanDariYangTerbaru() {
-        val b = susunRiwayat(harian, FilterStatus.SEMUA, hanyaBercerita = false, urutan = Urutan.TERBARU)
+        val b = susunRiwayat(harian, FilterStatus.SEMUA, urutan = Urutan.TERBARU)
         assertEquals(listOf(YearMonth.of(2026, 12), YearMonth.of(2026, 11)), b.map { it.bulan })
         assertEquals(listOf(des3, des1), b[0].hari.map { it.ringkasan.tanggal })
         assertEquals(3, b[0].jumlahCatatan)
@@ -44,26 +44,52 @@ class SusunRiwayatTest {
 
     @Test
     fun terlamaMembalikUrutanTanggalDanBulan() {
-        val b = susunRiwayat(harian, FilterStatus.SEMUA, hanyaBercerita = false, urutan = Urutan.TERLAMA)
+        val b = susunRiwayat(harian, FilterStatus.SEMUA, urutan = Urutan.TERLAMA)
         assertEquals(listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 12)), b.map { it.bulan })
         assertEquals(listOf(des1, des3), b[1].hari.map { it.ringkasan.tanggal })
         // Dalam satu hari tetap Sarapan lalu Siang
-        assertEquals(listOf(WaktuMakan.SARAPAN, WaktuMakan.SIANG), b[1].hari[1].tampil.map { it.waktu })
-    }
-
-    @Test
-    fun adaCeritaHanyaMenampilkanCatatanBercerita() {
-        val b = susunRiwayat(harian, FilterStatus.SEMUA, hanyaBercerita = true, urutan = Urutan.TERBARU)
-        val semua = b.flatMap { it.hari }.flatMap { it.tampil }
-        assertEquals(listOf("Bubur ayam", "Sup ayam jagung"), semua.map { it.cerita })
-        // Hari 1 Des tanpa cerita hilang, tetapi persentase 3 Des tetap dihitung dari semua catatan
-        assertTrue(b.flatMap { it.hari }.none { it.ringkasan.tanggal == des1 })
-        assertEquals(2, b[0].hari[0].ringkasan.catatan.size)
+        assertEquals(listOf(WaktuMakan.SARAPAN, WaktuMakan.SIANG), b[1].hari[1].catatan.map { it.waktu })
     }
 
     @Test
     fun filterStatusDigabungDenganUrutan() {
-        val b = susunRiwayat(harian, FilterStatus.LENGKAP, hanyaBercerita = false, urutan = Urutan.TERLAMA)
+        val b = susunRiwayat(harian, FilterStatus.LENGKAP, urutan = Urutan.TERLAMA)
         assertEquals(listOf(des1), b.flatMap { it.hari }.map { it.ringkasan.tanggal })
+    }
+
+    @Test
+    fun ceritaHanyaBerisiCatatanBerceritaDariYangTerbaru() {
+        val b = susunCerita(data, kataCari = "", urutan = Urutan.TERBARU)
+        assertEquals(listOf(YearMonth.of(2026, 12), YearMonth.of(2026, 11)), b.map { it.bulan })
+        assertEquals(listOf("Bubur ayam", "Sup ayam jagung"), b.flatMap { it.catatan }.map { it.cerita })
+    }
+
+    @Test
+    fun pencarianCeritaTidakMembedakanHurufBesarDanMengabaikanSpasi() {
+        val b = susunCerita(data, kataCari = "  SUP ", urutan = Urutan.TERBARU)
+        assertEquals(listOf("Sup ayam jagung"), b.flatMap { it.catatan }.map { it.cerita })
+        // Kata yang ada di dua cerita mengembalikan keduanya
+        assertEquals(2, susunCerita(data, kataCari = "ayam", urutan = Urutan.TERBARU).sumOf { it.catatan.size })
+        assertTrue(susunCerita(data, kataCari = "tempe", urutan = Urutan.TERBARU).isEmpty())
+    }
+
+    @Test
+    fun ceritaTerlamaMembalikTanggalTetapiWaktuMakanTetapUrut() {
+        val sehari = listOf(
+            catat(des3, WaktuMakan.MALAM, cerita = "Malam"),
+            catat(des3, WaktuMakan.SARAPAN, cerita = "Pagi"),
+            catat(des1, WaktuMakan.SIANG, cerita = "Siang tanggal 1")
+        )
+        val terbaru = susunCerita(sehari, "", Urutan.TERBARU).flatMap { it.catatan }.map { it.cerita }
+        val terlama = susunCerita(sehari, "", Urutan.TERLAMA).flatMap { it.catatan }.map { it.cerita }
+        assertEquals(listOf("Pagi", "Malam", "Siang tanggal 1"), terbaru)
+        assertEquals(listOf("Siang tanggal 1", "Pagi", "Malam"), terlama)
+    }
+
+    @Test
+    fun tandaiKataMenandaiSemuaKemunculan() {
+        val hasil = com.maternatrack.app.ui.components.tandaiKata("Tempe dan tempe", "tempe")
+        assertEquals(listOf(0 to 5, 10 to 15), hasil.spanStyles.map { it.start to it.end })
+        assertTrue(com.maternatrack.app.ui.components.tandaiKata("Tempe", " ").spanStyles.isEmpty())
     }
 }

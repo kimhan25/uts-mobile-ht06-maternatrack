@@ -4,14 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.maternatrack.app.data.CatatanRepository
 import com.maternatrack.app.data.PengaturanRepository
+import com.maternatrack.app.logic.BulanCerita
 import com.maternatrack.app.logic.BulanRiwayat
 import com.maternatrack.app.logic.FilterStatus
+import com.maternatrack.app.logic.ModeRiwayat
 import com.maternatrack.app.logic.PANJANG_MINGGU
 import com.maternatrack.app.logic.RekapMingguan
 import com.maternatrack.app.logic.Urutan
 import com.maternatrack.app.logic.akhirMinggu
 import com.maternatrack.app.logic.rekapMingguan
 import com.maternatrack.app.logic.ringkasHarian
+import com.maternatrack.app.logic.susunCerita
 import com.maternatrack.app.logic.susunRiwayat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -26,9 +29,10 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Pilihan tampilan daftar yang diatur pengguna. */
 data class PilihanRiwayat(
+    val mode: ModeRiwayat = ModeRiwayat.HARI,
     val filter: FilterStatus = FilterStatus.SEMUA,
-    val hanyaBercerita: Boolean = false,
     val urutan: Urutan = Urutan.TERBARU,
+    val kataCari: String = "",
     /** Bulan yang dibuka; null = bawaan (hanya bulan pertama di daftar). */
     val bulanTerbuka: Set<YearMonth>? = null
 )
@@ -39,11 +43,13 @@ data class RiwayatState(
     val rekap: RekapMingguan,
     val pilihan: PilihanRiwayat,
     val tanggalDipilih: LocalDate?,
-    /** Kartu hari yang lolos filter, dikelompokkan per bulan sesuai urutan. */
+    /** Mode Per hari: kartu hari yang lolos filter, dikelompokkan per bulan sesuai urutan. */
     val bulan: List<BulanRiwayat>,
-    /** Bulan yang isinya ditampilkan; bulan lain hanya judulnya. */
+    /** Mode Cerita: catatan bercerita yang cocok dengan pencarian, per bulan. */
+    val cerita: List<BulanCerita>,
+    /** Bulan yang isinya ditampilkan pada mode aktif; bulan lain hanya judulnya. */
     val bulanTerbuka: Set<YearMonth>,
-    /** Jumlah hari bercatatan sebelum filter status dan cerita (untuk membedakan pesan kosong). */
+    /** Jumlah hari bercatatan sebelum filter status (untuk membedakan pesan kosong). */
     val hariSebelumFilter: Int,
     val bisaMaju: Boolean,
     val bisaMundur: Boolean,
@@ -56,10 +62,11 @@ data class RiwayatState(
 }
 
 /**
- * Riwayat menampilkan seluruh catatan, dikelompokkan per bulan yang bisa dibuka-tutup.
- * Grafik di atas merangkum satu minggu dan bisa digeser per minggu. Filter tanggal (batang
- * grafik atau kalender) diterapkan di database lewat query BETWEEN; filter status, filter cerita,
- * dan urutan diterapkan pada ringkasan harian oleh [susunRiwayat].
+ * Riwayat menampilkan seluruh catatan dalam dua mode: Per hari (kartu hari dengan filter
+ * status) dan Cerita (jurnal semua cerita Bunda dengan pencarian). Keduanya dikelompokkan
+ * per bulan yang bisa dibuka-tutup dan memakai urutan yang sama. Grafik di atas merangkum
+ * satu minggu dan bisa digeser per minggu. Filter tanggal (batang grafik atau kalender)
+ * diterapkan di database lewat query BETWEEN dan berlaku untuk kedua mode.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RiwayatViewModel(
@@ -91,9 +98,17 @@ class RiwayatViewModel(
         val hariIni = LocalDate.now()
         val rekap = rekapMingguan(akhirMinggu(hariIni, m), minggu, ada)
         val harian = ringkasHarian(daftar, ada)
-        val bulan = susunRiwayat(harian, p.filter, p.hanyaBercerita, p.urutan)
+        val bulan = susunRiwayat(harian, p.filter, p.urutan)
+        val cerita = susunCerita(daftar, p.kataCari, p.urutan)
+        val bulanMode = when (p.mode) {
+            ModeRiwayat.HARI -> bulan.map { it.bulan }
+            ModeRiwayat.CERITA -> cerita.map { it.bulan }
+        }
         // Daftar yang sudah disaring biasanya pendek, jadi semua bulannya langsung dibuka
-        val tersaring = dipilih != null || p.hanyaBercerita || p.filter != FilterStatus.SEMUA
+        val tersaring = dipilih != null || when (p.mode) {
+            ModeRiwayat.HARI -> p.filter != FilterStatus.SEMUA
+            ModeRiwayat.CERITA -> p.kataCari.isNotBlank()
+        }
         RiwayatState(
             hariIni = hariIni,
             mundur = m,
@@ -101,8 +116,9 @@ class RiwayatViewModel(
             pilihan = p,
             tanggalDipilih = dipilih,
             bulan = bulan,
+            cerita = cerita,
             bulanTerbuka = p.bulanTerbuka
-                ?: if (tersaring) bulan.map { it.bulan }.toSet() else setOfNotNull(bulan.firstOrNull()?.bulan),
+                ?: if (tersaring) bulanMode.toSet() else setOfNotNull(bulanMode.firstOrNull()),
             hariSebelumFilter = harian.size,
             bisaMaju = m > 0,
             bisaMundur = pertama != null && pertama < rekap.awal,
@@ -122,7 +138,7 @@ class RiwayatViewModel(
     /** Mengetuk batang yang sama dua kali kembali menampilkan semua tanggal. */
     fun pilihTanggal(tanggal: LocalDate) {
         tanggalDipilih.value = if (tanggalDipilih.value == tanggal) null else tanggal
-        pilihan.value = pilihan.value.copy(bulanTerbuka = null)
+        aturUlangBulan()
     }
 
     /** Dari kalender: grafik pindah ke minggu yang memuat [tanggal], daftar hanya tanggal itu. */
@@ -130,20 +146,24 @@ class RiwayatViewModel(
         val selisih = ChronoUnit.DAYS.between(tanggal, LocalDate.now()).coerceAtLeast(0)
         mundur.value = (selisih / PANJANG_MINGGU).toInt()
         tanggalDipilih.value = tanggal
-        pilihan.value = pilihan.value.copy(bulanTerbuka = null)
+        aturUlangBulan()
     }
 
     fun hapusPilihanTanggal() {
         tanggalDipilih.value = null
-        pilihan.value = pilihan.value.copy(bulanTerbuka = null)
+        aturUlangBulan()
+    }
+
+    fun pilihMode(baru: ModeRiwayat) {
+        if (baru != pilihan.value.mode) pilihan.value = pilihan.value.copy(mode = baru, bulanTerbuka = null)
     }
 
     fun pilihFilter(baru: FilterStatus) {
         pilihan.value = pilihan.value.copy(filter = baru, bulanTerbuka = null)
     }
 
-    fun ubahHanyaBercerita() {
-        pilihan.value = pilihan.value.copy(hanyaBercerita = !pilihan.value.hanyaBercerita, bulanTerbuka = null)
+    fun cari(kata: String) {
+        pilihan.value = pilihan.value.copy(kataCari = kata, bulanTerbuka = null)
     }
 
     fun ubahUrutan() {
@@ -155,5 +175,9 @@ class RiwayatViewModel(
     fun bukaTutupBulan(bulan: YearMonth, terbukaSekarang: Set<YearMonth>) {
         val baru = if (bulan in terbukaSekarang) terbukaSekarang - bulan else terbukaSekarang + bulan
         pilihan.value = pilihan.value.copy(bulanTerbuka = baru)
+    }
+
+    private fun aturUlangBulan() {
+        pilihan.value = pilihan.value.copy(bulanTerbuka = null)
     }
 }

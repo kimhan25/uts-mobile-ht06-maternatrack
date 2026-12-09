@@ -1,20 +1,20 @@
 # MaternaTrack
 
 **Studi kasus 6 | HT-06 — Edukasi gizi ibu hamil**
-Proyek UTS Pemrograman Bergerak, Program Studi Sistem Informasi, Universitas Ma Chung.
+Proyek UAS Pemrograman Bergerak, Program Studi Sistem Informasi, Universitas Ma Chung.
 
-MaternaTrack adalah aplikasi Android satu layar untuk mencatat checklist edukatif keragaman isi piring (Isi Piringku) dan suplemen selama kehamilan. Data hanya simulasi dan tersimpan sementara selama aplikasi berjalan.
+MaternaTrack adalah aplikasi Android untuk mencatat checklist edukatif keragaman isi piring (Isi Piringku) dan suplemen selama kehamilan. Versi UAS dikembangkan dari prototipe UTS (tag `v1.0-uts`) menjadi aplikasi beberapa layar dengan Navigation Compose, penyimpanan lokal Room, dan CRUD lengkap. Aplikasi berjalan tanpa internet dan memakai data simulasi.
 
 <p>
-  <img src="docs/screenshots/01-kondisi-awal.png" width="200">
-  <img src="docs/screenshots/06-beranda-terisi.png" width="200">
-  <img src="docs/screenshots/07-riwayat.png" width="200">
-  <img src="docs/screenshots/08-detail-hari.png" width="200">
+  <img src="docs/uas/screenshots/09-dashboard-terisi.png" width="200">
+  <img src="docs/uas/screenshots/10-riwayat.png" width="200">
+  <img src="docs/uas/screenshots/14-detail.png" width="200">
+  <img src="docs/uas/screenshots/20-edukasi.png" width="200">
 </p>
 
 ## Masalah
 
-Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, sayur, dan buah, ditambah suplemen jika diarahkan tenaga kesehatan. Tanpa catatan, sulit melihat kelompok mana yang sudah atau belum terpenuhi dalam sehari. MaternaTrack membantu mencatat isi piring per waktu makan dan menunjukkan kelengkapannya secara visual, disertai pesan edukatif umum.
+Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, sayur, dan buah, ditambah suplemen jika diarahkan tenaga kesehatan. Tanpa catatan, sulit melihat kelompok mana yang sudah atau belum terpenuhi. MaternaTrack mencatat isi piring per waktu makan, menyimpannya di perangkat, dan menunjukkan kelengkapan harian serta pola mingguan secara visual, disertai materi edukasi umum.
 
 ## Pengguna sasaran
 
@@ -22,159 +22,132 @@ Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, say
 - Kader kesehatan
 - Peserta edukasi maternal
 
-## Fitur (UTS)
+## Fitur
 
-| Fitur | Keterangan |
+| Layar | Isi |
 |---|---|
-| Checklist kelompok makanan dan suplemen | 5 kelompok makanan dengan porsi (stepper − / +, angka bisa diketik) dan suplemen (centang) |
-| Validasi tanggal dan input | Pesan kesalahan di bawah field, layar menggulir ke field pertama yang salah, field bergetar |
-| Daftar catatan harian sementara | `LazyColumn`, satu kartu per tanggal berisi baris per waktu makan |
-| Jumlah komponen terpenuhi dan persentase | Kartu "Piring hari ini" (cincin persen + 6 bubble kelompok) dan cincin per hari di riwayat |
-| Pesan edukatif umum | Kartu "Tahukah Bunda?" menyesuaikan kelompok yang belum terpenuhi hari ini |
-| Detail hari | Lembar bawah: total porsi per kelompok, catatan per waktu makan, cerita Bunda |
-| Profil Bunda | Switch "Saya mendapat arahan suplemen dari nakes"; jika mati, suplemen tidak dihitung |
-| Umpan balik | Toast "Sarapan tercatat" / "Makan malam tercatat" turun dari atas layar (tanggal + persentase hari itu, bisa diusap ke atas), pop-up "Hebat, Bunda!" dengan confetti di tengah layar saat isi piring hari ini lengkap |
-| Floating navbar | Navbar pendek berwarna pink: Beranda (kembali ke atas) dan Profil. Tab Riwayat dan Edukasi tampil redup karena layarnya untuk UAS. Navbar bersembunyi saat menggulir ke bawah dan hanya muncul lagi saat menggulir ke atas |
+| **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok), tombol "Catat …" yang memilih waktu makan berikutnya, **Rekap Catatan** dari database: jumlah catatan, komponen tercatat, persentase checklist, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya) |
+| **Riwayat** (daftar) | Rekap mingguan: grafik batang 7 hari, rata-rata isi, hari tercatat, hari lengkap, pesan mingguan. **Filter tanggal** (panah minggu + ketuk batang untuk satu tanggal) dan **filter status** (Semua, Lengkap, Belum lengkap). `LazyColumn` kartu per hari, empty state, ketuk waktu makan untuk Detail, "Lihat detail" untuk rincian hari |
+| **Form tambah/ubah** | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita. Validasi dengan pesan di bawah field. Mode ubah memuat data lama. Batal meminta konfirmasi jika ada perubahan |
+| **Detail** | Seluruh informasi satu catatan, kelengkapan hari itu, waktu dicatat/diubah, tombol Ubah dan Hapus (dialog konfirmasi) |
+| **Edukasi** | Materi unggulan yang menyesuaikan komponen paling sering terlewat, filter kategori, 7 materi singkat |
+| Profil Bunda | Arahan suplemen dari nakes (tersimpan), isi data simulasi, hapus semua catatan (dengan konfirmasi) |
+| Umpan balik | Toast "Sarapan tercatat" / "Makan siang diperbarui" / "Makan siang dihapus" + Urungkan, pop-up "Hebat, Bunda!" saat hari ini lengkap |
 
-## Model data
+## Teknologi dan arsitektur
 
-```kotlin
-enum class WaktuMakan(val label: String, val bolehBerulang: Boolean)       // SARAPAN, SIANG, MALAM, CAMILAN
-enum class KelompokMakanan(val label: String, val labelPendek: String, val contoh: String)
-    // POKOK, HEWANI, NABATI, SAYUR, BUAH
+Kotlin, Jetpack Compose (BOM 2026.02.01), Material 3, Navigation Compose 2.10 (rute type-safe), Room 2.8 (KSP), Lifecycle ViewModel 2.11, AGP 9.4.1, Gradle 9.6.0, minSdk 26, targetSdk 37.
 
-data class CatatanMakan(
-    val id: Long,
-    val tanggal: LocalDate,
-    val waktu: WaktuMakan,
-    val porsi: Map<KelompokMakanan, Int>,   // hanya kelompok yang dipilih, nilai 1..5
-    val minumSuplemen: Boolean,
-    val cerita: String                      // opsional, maks 100 karakter
-)
-
-data class RingkasanHarian(
-    val tanggal: LocalDate,
-    val catatan: List<CatatanMakan>,
-    val kelompokTerpenuhi: Set<KelompokMakanan>,
-    val suplemenTerpenuhi: Boolean,
-    val jumlahTerpenuhi: Int,
-    val jumlahKomponen: Int,                // 6, atau 5 jika tidak ada arahan suplemen
-    val persentase: Int,
-    val status: StatusHarian                // MULAI, KURANG, HAMPIR, LENGKAP
-)
+```
+UI (Compose) ──► ViewModel ──► Repository ──► DAO ──► Room (maternatrack.db)
+                     └──► logic/ (Kotlin murni: ringkasan, rekap, validasi, filter)
 ```
 
-Pemetaan ke data yang diminta studi kasus:
+```
+app/src/main/java/com/maternatrack/app/
+  MaternaTrackApplication.kt   membuat AppContainer (database + repository) sekali
+  MainActivity.kt              memanggil MaternaTrackApp
+  data/                        Entity, DAO, Database, Converters, Repository, pengaturan
+  model/Model.kt               enum dan data class domain
+  logic/                       Ringkasan, Rekap, Validasi, Edukasi, MateriEdukasi, Tanggal, DataSimulasi
+  ui/MaternaTrackApp.kt        NavHost, navbar, toast, pop-up, lembar Profil dan rincian hari
+  ui/navigasi/Rute.kt          rute Navigation Compose
+  ui/beranda|riwayat|form|detail|edukasi/   layar + ViewModel masing-masing
+  ui/components/               komponen Compose bersama
+  ui/theme/                    warna, font, tema Material 3
+app/schemas/                   skema Room yang diekspor
+app/src/test/                  unit test JVM
+app/src/androidTest/           instrumented test Room dan alur UI
+```
 
-| Elemen data | Di aplikasi |
+Rancangan layar, alur navigasi, dan rancangan database: [`docs/uas/perancangan.md`](docs/uas/perancangan.md).
+
+## Database
+
+Entity `MaternalNutritionRecordEntity`, tabel `maternal_nutrition_record`:
+
+| Elemen data studi kasus | Kolom |
 |---|---|
-| Tanggal | `tanggal` (strip 7 hari terakhir + dialog kalender, penanda saat mencatat untuk hari lain) |
-| Kelompok makanan | `porsi[POKOK]` |
-| Sayur dan buah | `porsi[SAYUR]`, `porsi[BUAH]` |
-| Sumber protein | `porsi[HEWANI]`, `porsi[NABATI]` |
-| Status suplemen sesuai arahan tenaga kesehatan | `minumSuplemen` + pengaturan arahan suplemen di Profil |
-| Catatan | `cerita` ("Cerita Bunda (opsional)") |
+| ID | `id` (primary key, auto increment) |
+| Tanggal | `tanggal` (epoch day, berindeks) |
+| Kelompok makanan | `porsi_pokok` |
+| Sayur dan buah | `porsi_sayur`, `porsi_buah` |
+| Sumber protein | `porsi_hewani`, `porsi_nabati` |
+| Status suplemen sesuai arahan tenaga kesehatan | `minum_suplemen` |
+| Catatan | `catatan` |
+| (tambahan) | `waktu_makan`, `dibuat_pada`, `diubah_pada` |
 
-## Logika
+DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `update`, `delete`, ditambah `observeByRentang` (filter tanggal), `getByTanggal`, `observeCount`, `observeTanggalPertama`, `deleteAll`.
 
-Semua logika berupa fungsi Kotlin murni di `app/src/main/java/com/maternatrack/app/logic/` dan diuji unit test.
+## Logika ringkasan
 
-- **Gabungan harian** (`ringkasanHari`): kelompok terpenuhi = gabungan kelompok dari semua waktu makan di tanggal itu (`Set`, tanpa duplikat). Suplemen terpenuhi jika ada catatan dengan `minumSuplemen` dan Bunda mendapat arahan suplemen.
-- **Persentase**: `terpenuhi × 100 / komponen`, dibulatkan. Komponen = 6 (5 kelompok + suplemen) atau 5 jika tidak ada arahan suplemen.
-- **Klasifikasi status** (`statusDari`): 0% Belum ada isi piring, 1–59% Yuk dilengkapi, 60–99% Sedikit lagi lengkap, 100% Hebat! Semua terpenuhi.
-- **Ringkasan**: persentase dan "n dari 6 kelompok gizi terpenuhi" hari ini, jumlah kali makan yang dicatat (chip "n kali makan"), total porsi per kelompok di detail hari. Semua dihitung ulang otomatis (`derivedStateOf`) saat data berubah.
-- **Pesan edukasi** (`pesanEdukasi`): berdasar kelompok pertama yang belum terpenuhi (sayur, buah, protein, pokok), selalu disertai "Info edukasi umum, bukan saran medis."
+- **Kelengkapan harian** (`ringkasanHari`): gabungan kelompok dari semua waktu makan di tanggal itu + suplemen (jika ada arahan nakes). Persentase = terpenuhi × 100 / komponen (6, atau 5 tanpa arahan suplemen).
+- **Rekap Dashboard** (`rekapCatatan`): jumlah catatan; komponen tercatat = jumlah komponen terpenuhi tiap hari; persentase checklist = komponen tercatat / (komponen × jumlah hari); komponen paling sering terlewat = komponen yang belum terpenuhi di hari terbanyak.
+- **Rekap mingguan** (`rekapMingguan`): persen per hari, rata-rata hari tercatat, jumlah hari lengkap, pesan komponen terbanyak dan tersedikit (suplemen tidak pernah disarankan "ditambah").
 
 ## Validasi
 
 | Field | Aturan | Pesan |
 |---|---|---|
-| Tanggal | Tidak boleh setelah hari ini (kalender juga menonaktifkannya) | Tanggal tidak boleh di masa depan |
-| Tanggal | Paling lama 6 hari sebelum hari ini, yaitu 7 hari terakhir (`HARI_MUNDUR_MAKS`) | Pilih tanggal dalam 7 hari terakhir |
-| Waktu makan | Wajib dipilih | Pilih waktu makan |
-| Waktu makan | Sarapan/Siang/Malam hanya sekali per tanggal (Camilan boleh berulang) | Sarapan tanggal ini sudah dicatat |
+| Tanggal | Tidak boleh setelah hari ini | Tanggal tidak boleh di masa depan |
+| Tanggal | Catatan baru: 7 hari terakhir. Saat ubah, tanggal asli catatan tetap boleh | Pilih tanggal dalam 7 hari terakhir |
+| Waktu makan | Wajib | Pilih waktu makan |
+| Waktu makan | Sarapan/Siang/Malam sekali per tanggal (catatan yang sedang diubah tidak dihitung) | Sarapan tanggal ini sudah dicatat |
 | Isi piring | Minimal satu kelompok atau suplemen | Pilih minimal satu isi piring |
-| Porsi | Wajib diisi | Porsi wajib diisi |
-| Porsi | Harus bilangan bulat | Porsi harus berupa angka |
-| Porsi | Tidak boleh negatif | Porsi tidak boleh negatif |
-| Porsi | 1 sampai 5 (batas konteks pencatatan, bukan target gizi) | Porsi 1 sampai 5 |
-| Cerita | Maksimal 100 karakter (dibatasi saat mengetik) | — |
-
-Porsi disimpan sebagai `String` di state form, lalu diperiksa dengan `toIntOrNull()`, sehingga ketikan huruf tidak membuat aplikasi crash.
-
-## Struktur proyek
-
-```
-app/src/main/java/com/maternatrack/app/
-  MainActivity.kt              satu Activity, memanggil MaternaTrackScreen
-  model/Model.kt               enum dan data class
-  logic/                       Ringkasan, Validasi, Edukasi, Tanggal (Kotlin murni)
-  ui/MaternaTrackScreen.kt     satu layar: semua state + LazyColumn
-  ui/components/               komponen Compose (form, kartu, sheet, navbar)
-  ui/theme/                    warna, font, tema Material 3
-app/src/test/                  unit test JUnit untuk logic/
-docs/                          wireframe, desain, screenshot, test case
-```
+| Porsi | Wajib, bilangan bulat, tidak negatif, 1–5 | Porsi wajib diisi / Porsi harus berupa angka / Porsi tidak boleh negatif / Porsi 1 sampai 5 |
+| Cerita | Maksimal 100 karakter | — |
 
 ## Cara menjalankan
 
-1. Buka folder proyek ini di Android Studio (versi terbaru), tunggu Gradle sync selesai.
+1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai.
 2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas.
-
-Lewat terminal:
+3. Untuk demo, buka Profil Bunda (logo di navbar) → **Isi data simulasi**.
 
 ```bash
-./gradlew assembleRelease        # APK pengumpulan (R8 aktif) di app/build/outputs/apk/release/app-release.apk
-./gradlew assembleDebug          # APK debug di app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # unit test logika
-./gradlew installDebug           # pasang ke emulator/HP yang terhubung
+./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest            # 51 unit test
+./gradlew connectedDebugAndroidTest    # 8 instrumented test (mengosongkan database aplikasi di perangkat)
+./gradlew installDebug                 # pasang build debug
 ```
 
-APK pengumpulan dibuat dari build release: kode dioptimasi R8 (sekitar 2 MB, sedangkan debug sekitar 19 MB) dan ditandatangani dengan kunci debug agar bisa langsung dipasang.
+## Hasil uji
 
-Teknologi: Kotlin, Jetpack Compose (BOM 2026.02.01), Material 3, AGP 9.4.1, Gradle 9.6.0, minSdk 26, targetSdk 37.
+- 16 skenario pengujian minimum + 11 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
+- 51 unit test dan 8 instrumented test (7 DAO Room, 1 alur CRUD end-to-end): semua **lulus**.
 
 ## Screenshot
 
 | | | |
 |---|---|---|
-| ![Kondisi awal](docs/screenshots/01-kondisi-awal.png) | ![Validasi](docs/screenshots/03-validasi-kosong.png) | ![Porsi tidak valid](docs/screenshots/04-porsi-nol.png) |
-| Kondisi awal | Validasi form kosong | Porsi di luar batas |
-| ![Toast simpan](docs/screenshots/05-toast-tersimpan.png) | ![Riwayat](docs/screenshots/07-riwayat.png) | ![Detail hari](docs/screenshots/08-detail-hari.png) |
-| Toast setelah simpan | Riwayat per hari | Detail hari |
-| ![Profil](docs/screenshots/09-profil-bunda.png) | ![Sudah dicatat](docs/screenshots/10-sarapan-sudah-dicatat.png) | ![Hari lengkap](docs/screenshots/12-hari-lengkap.png) |
-| Profil Bunda | Waktu makan sudah dicatat | Isi piring hari ini lengkap |
-| ![Kalender](docs/screenshots/11-kalender.png) | ![Navbar sembunyi](docs/screenshots/13-navbar-sembunyi.png) | ![Hebat, Bunda](docs/screenshots/14-hebat-bunda.png) |
-| Hanya 7 hari terakhir aktif | Navbar sembunyi saat menggulir | Sapaan setelah hari lengkap |
-| ![Hari lain](docs/screenshots/15-mencatat-hari-lain.png) | | |
-| Mencatat untuk hari lain | | |
+| ![Dashboard kosong](docs/uas/screenshots/01-dashboard-kosong.png) | ![Riwayat kosong](docs/uas/screenshots/02-riwayat-kosong.png) | ![Form tambah](docs/uas/screenshots/03-form-tambah.png) |
+| Dashboard kosong | Empty state daftar | Form tambah |
+| ![Validasi](docs/uas/screenshots/04-validasi-kosong.png) | ![Porsi huruf](docs/uas/screenshots/05-porsi-huruf.png) | ![Tersimpan](docs/uas/screenshots/06-toast-tersimpan.png) |
+| Validasi input kosong | Porsi berisi huruf | Data tersimpan |
+| ![Dashboard](docs/uas/screenshots/09-dashboard-terisi.png) | ![Riwayat](docs/uas/screenshots/10-riwayat.png) | ![Filter](docs/uas/screenshots/12-filter-tanggal.png) |
+| Dashboard dengan rekap | Riwayat mingguan | Filter tanggal |
+| ![Detail](docs/uas/screenshots/14-detail.png) | ![Form ubah](docs/uas/screenshots/15-form-ubah.png) | ![Dialog hapus](docs/uas/screenshots/18-dialog-hapus.png) |
+| Detail | Form ubah memuat data lama | Konfirmasi hapus |
+| ![Dihapus](docs/uas/screenshots/19-toast-dihapus.png) | ![Edukasi](docs/uas/screenshots/20-edukasi.png) | ![Materi](docs/uas/screenshots/21-materi.png) |
+| Terhapus + Urungkan | Edukasi | Materi |
 
-Wireframe: [`docs/wireframe.png`](docs/wireframe.png), wireframe lain di [`docs/wireframe/`](docs/wireframe): kondisi awal & validasi, umpan balik simpan (toast, pop-up hari lengkap, penanda tanggal), fungsi navbar, sheet Profil dan Detail Hari, rencana layar UAS, serta daftar aset ilustrasi (`aset-ilustrasi.png`), file desain [`docs/design/maternatrack.pen`](docs/design/maternatrack.pen).
+Semua screenshot ada di [`docs/uas/screenshots/`](docs/uas/screenshots).
 
-## Hasil uji
+## Batasan
 
-- 8 skenario pengujian minimum + 13 skenario tambahan: semua **lulus**. Rincian di [`docs/test-cases.md`](docs/test-cases.md).
-- 25 unit test (`RingkasanTest` 10, `ValidasiTest` 10, `EdukasiTest` 5): semua **lulus**.
-
-## Batasan UTS
-
-- Data tersimpan sementara di memori (`mutableStateListOf`); hilang saat aplikasi ditutup.
-- Satu Activity dan satu layar; tab Riwayat dan Edukasi di navbar belum aktif (riwayat dan pesan edukasi tampil di Beranda).
-- Belum bisa mengubah atau menghapus catatan.
+- Aplikasi bersifat edukatif: tidak menghitung kebutuhan energi klinis, tidak menentukan dosis suplemen, dan tidak mendiagnosis risiko kehamilan.
 - Pengaturan arahan suplemen berlaku untuk semua hari, termasuk hari sebelumnya.
+- Catatan baru hanya untuk 7 hari terakhir (catatan lama tetap bisa diubah isinya).
 - Nama hari dan bulan di dalam dialog kalender mengikuti bahasa perangkat.
-- Aplikasi bersifat edukatif: tidak menentukan kebutuhan energi, dosis suplemen, atau diagnosis risiko kehamilan.
-
-## Rencana UAS
-
-- Room Database dan CRUD lengkap (ubah dan hapus catatan).
-- Beberapa layar: Beranda, Riwayat (filter tanggal, rekap mingguan dengan grafik batang), Detail, dan Edukasi (materi singkat per kelompok makanan). Desainnya sudah ada di [`docs/wireframe/uas-riwayat.png`](docs/wireframe/uas-riwayat.png) dan [`docs/wireframe/uas-edukasi.png`](docs/wireframe/uas-edukasi.png).
-- Tab Riwayat dan Edukasi di navbar (saat ini redup) diaktifkan untuk berpindah ke layar-layar tersebut dengan Navigation Compose.
 
 ## Dokumen lain
 
+- [docs/uas/evaluasi-uts.md](docs/uas/evaluasi-uts.md) — daftar kekurangan prototipe UTS dan penyelesaiannya
+- [docs/uas/perancangan.md](docs/uas/perancangan.md) — struktur layar, alur navigasi, rancangan database
+- [docs/uas/test-cases.md](docs/uas/test-cases.md) — skenario uji dan defect
+- [PRESENTATION.md](PRESENTATION.md) — alur presentasi dan demo
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md) — kontribusi tiap anggota
 - [AI_USAGE.md](AI_USAGE.md) — penggunaan AI
-- [PRESENTATION.md](PRESENTATION.md) — alur presentasi dan demo
+- Desain: [`docs/design/maternatrack.pen`](docs/design/maternatrack.pen), wireframe di [`docs/wireframe/`](docs/wireframe)
+- Dokumen UTS: [`docs/test-cases.md`](docs/test-cases.md), [`docs/screenshots/`](docs/screenshots)
 
 > Batas keselamatan dan etika: aplikasi memakai data simulasi dan tidak menggantikan tenaga kesehatan.

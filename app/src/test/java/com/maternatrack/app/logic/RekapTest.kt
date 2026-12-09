@@ -35,7 +35,7 @@ class RekapTest {
 
     @Test
     fun rekapDatabaseKosong() {
-        val r = rekapCatatan(emptyList(), adaArahanSuplemen = true)
+        val r = rekapCatatan(emptyList(), adaArahanSuplemen = true, akhir = hariIni)
         assertEquals(0, r.jumlahCatatan)
         assertEquals(0, r.komponenTarget)
         assertEquals(0, r.persentase)
@@ -46,7 +46,7 @@ class RekapTest {
     fun rekapMenjumlahkanKomponenPerHari() {
         // Hari ini lengkap 6/6, kemarin hanya pokok 1/6
         val catatan = lengkap + catat(1, WaktuMakan.SARAPAN, POKOK)
-        val r = rekapCatatan(catatan, adaArahanSuplemen = true)
+        val r = rekapCatatan(catatan, adaArahanSuplemen = true, akhir = hariIni)
         assertEquals(3, r.jumlahCatatan)
         assertEquals(2, r.jumlahHari)
         assertEquals(7, r.komponenTercatat)
@@ -56,8 +56,31 @@ class RekapTest {
     }
 
     @Test
+    fun rekapHanyaTujuhHariTerakhirDanMembentukGrid() {
+        // Catatan 7 hari lalu sudah di luar rentang (rentang = hari ini dan 6 hari sebelumnya)
+        val catatan = lengkap + catat(2, WaktuMakan.SIANG, POKOK, SAYUR) + catat(7, WaktuMakan.SIANG, BUAH)
+        val r = rekapCatatan(catatan, adaArahanSuplemen = true, akhir = hariIni)
+        assertEquals(3, r.jumlahCatatan)
+        assertEquals(hariIni.minusDays(6), r.tanggal.first())
+        assertEquals(hariIni, r.tanggal.last())
+        val sayur = r.perKomponen.first { it.komponen == KomponenGizi.SAYUR }
+        // Indeks 4 = 2 hari lalu, indeks 6 = hari ini, hari tanpa catatan bernilai null
+        assertEquals(listOf(null, null, null, null, true, null, true), sayur.perHari)
+        val buah = r.perKomponen.first { it.komponen == KomponenGizi.BUAH }
+        assertEquals(false, buah.perHari[4])
+        assertEquals(1, buah.jumlahTercatat)
+    }
+
+    @Test
+    fun gridTanpaSuplemenJikaTanpaArahan() {
+        val r = rekapCatatan(lengkap, adaArahanSuplemen = false, akhir = hariIni)
+        assertEquals(5, r.perKomponen.size)
+        assertTrue(r.perKomponen.none { it.komponen == KomponenGizi.SUPLEMEN })
+    }
+
+    @Test
     fun tanpaArahanSuplemenTargetLimaPerHari() {
-        val r = rekapCatatan(listOf(catat(0, WaktuMakan.SARAPAN, POKOK, SAYUR)), adaArahanSuplemen = false)
+        val r = rekapCatatan(listOf(catat(0, WaktuMakan.SARAPAN, POKOK, SAYUR)), adaArahanSuplemen = false, akhir = hariIni)
         assertEquals(5, r.komponenTarget)
         assertEquals(40, r.persentase)
     }
@@ -70,7 +93,7 @@ class RekapTest {
             catat(1, WaktuMakan.SARAPAN, POKOK, SAYUR),
             catat(2, WaktuMakan.SARAPAN, HEWANI)
         )
-        val t = rekapCatatan(catatan, adaArahanSuplemen = true).terlewat
+        val t = rekapCatatan(catatan, adaArahanSuplemen = true, akhir = hariIni).terlewat
         assertEquals(KomponenGizi.BUAH, t?.komponen)
         assertEquals(3, t?.jumlahHari)
         assertEquals(3, t?.dariHari)
@@ -78,14 +101,14 @@ class RekapTest {
 
     @Test
     fun semuaLengkapTidakAdaYangTerlewat() {
-        assertNull(rekapCatatan(lengkap, adaArahanSuplemen = true).terlewat)
+        assertNull(rekapCatatan(lengkap, adaArahanSuplemen = true, akhir = hariIni).terlewat)
     }
 
     @Test
     fun suplemenTidakDihitungJikaTanpaArahan() {
         val catatan = listOf(catat(0, WaktuMakan.SARAPAN, POKOK, HEWANI, NABATI, SAYUR, BUAH))
-        assertNull(rekapCatatan(catatan, adaArahanSuplemen = false).terlewat)
-        assertEquals(KomponenGizi.SUPLEMEN, rekapCatatan(catatan, adaArahanSuplemen = true).terlewat?.komponen)
+        assertNull(rekapCatatan(catatan, adaArahanSuplemen = false, akhir = hariIni).terlewat)
+        assertEquals(KomponenGizi.SUPLEMEN, rekapCatatan(catatan, adaArahanSuplemen = true, akhir = hariIni).terlewat?.komponen)
     }
 
     @Test

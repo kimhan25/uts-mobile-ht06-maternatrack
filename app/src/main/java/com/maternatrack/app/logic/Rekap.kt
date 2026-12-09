@@ -12,32 +12,58 @@ import kotlin.math.roundToInt
 data class KomponenTerlewat(val komponen: KomponenGizi, val jumlahHari: Int, val dariHari: Int)
 
 /**
- * Ringkasan seluruh isi database untuk Beranda.
+ * Satu baris grid rekap: apakah [komponen] tercatat pada tiap tanggal rekap.
+ * Nilai null berarti tanggal itu belum punya catatan sama sekali.
+ */
+data class BarisKomponen(val komponen: KomponenGizi, val perHari: List<Boolean?>) {
+    val jumlahTercatat: Int get() = perHari.count { it == true }
+}
+
+/**
+ * Rekap 7 hari terakhir untuk Beranda.
+ * - [jumlahCatatan]: banyaknya catatan makan di rentang ini.
  * - [komponenTercatat]: jumlah komponen terpenuhi, dijumlahkan dari setiap hari yang punya catatan.
- * - [komponenTarget]: jumlah komponen yang seharusnya, yaitu (5 atau 6) x jumlah hari.
+ * - [komponenTarget]: jumlah komponen yang seharusnya, yaitu (5 atau 6) x jumlah hari tercatat.
  * - [persentase]: persentase checklist = komponenTercatat / komponenTarget.
+ * - [perKomponen]: bahan grid komponen x tanggal.
  */
 data class RekapCatatan(
+    val tanggal: List<LocalDate>,
     val jumlahCatatan: Int,
     val jumlahHari: Int,
     val komponenTercatat: Int,
     val komponenTarget: Int,
     val persentase: Int,
     val hariLengkap: Int,
+    val perKomponen: List<BarisKomponen>,
     val terlewat: KomponenTerlewat?
 )
 
-fun rekapCatatan(catatan: List<CatatanMakan>, adaArahanSuplemen: Boolean): RekapCatatan {
-    val harian = ringkasHarian(catatan, adaArahanSuplemen)
+/** Rekap [panjang] hari yang berakhir di [akhir]; catatan di luar rentang diabaikan. */
+fun rekapCatatan(
+    catatan: List<CatatanMakan>,
+    adaArahanSuplemen: Boolean,
+    akhir: LocalDate,
+    panjang: Long = PANJANG_MINGGU
+): RekapCatatan {
+    val awal = akhir.minusDays(panjang - 1)
+    val dalamRentang = catatan.filter { it.tanggal in awal..akhir }
+    val harian = ringkasHarian(dalamRentang, adaArahanSuplemen)
+    val perTanggal = harian.associateBy { it.tanggal }
+    val tanggal = (0 until panjang).map { awal.plusDays(it) }
     val tercatat = harian.sumOf { it.jumlahTerpenuhi }
     val target = harian.sumOf { it.jumlahKomponen }
     return RekapCatatan(
-        jumlahCatatan = catatan.size,
+        tanggal = tanggal,
+        jumlahCatatan = dalamRentang.size,
         jumlahHari = harian.size,
         komponenTercatat = tercatat,
         komponenTarget = target,
         persentase = if (target == 0) 0 else (tercatat * 100.0 / target).roundToInt(),
         hariLengkap = harian.count { it.status == StatusHarian.LENGKAP },
+        perKomponen = KomponenGizi.aktif(adaArahanSuplemen).map { k ->
+            BarisKomponen(k, tanggal.map { t -> perTanggal[t]?.terpenuhi(k) })
+        },
         terlewat = komponenTerlewat(harian, adaArahanSuplemen)
     )
 }

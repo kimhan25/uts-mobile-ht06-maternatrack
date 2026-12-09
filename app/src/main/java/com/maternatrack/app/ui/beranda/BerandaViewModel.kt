@@ -42,7 +42,7 @@ class BerandaViewModel(
         BerandaState(
             hariIni = hariIni,
             ringkasanHariIni = ringkasan,
-            rekap = rekapCatatan(catatan, ada),
+            rekap = rekapCatatan(catatan, ada, akhir = hariIni),
             waktuBerikutnya = waktuBerikutnya(hariIni, catatan),
             pesanEdukasi = pesanEdukasi(ringkasan),
             adaArahanSuplemen = ada

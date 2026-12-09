@@ -7,9 +7,9 @@ import com.maternatrack.app.data.PengaturanRepository
 import com.maternatrack.app.logic.DAFTAR_MATERI
 import com.maternatrack.app.logic.KategoriMateri
 import com.maternatrack.app.logic.Materi
-import com.maternatrack.app.logic.komponenTerlewat
 import com.maternatrack.app.logic.materiUntuk
-import com.maternatrack.app.logic.ringkasHarian
+import com.maternatrack.app.logic.rekapCatatan
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 data class EdukasiState(
-    /** Materi unggulan (tampil saat tanpa filter): menyesuaikan komponen yang paling sering terlewat. */
+    /** Materi unggulan (tampil saat tanpa filter): komponen yang paling sering terlewat 7 hari terakhir. */
     val unggulan: Materi,
     val kategori: KategoriMateri?,
     val daftar: List<Materi>
@@ -36,7 +36,8 @@ class EdukasiViewModel(
         pengaturanRepository.adaArahanSuplemen,
         kategori
     ) { catatan, ada, k ->
-        val terlewat = komponenTerlewat(ringkasHarian(catatan, ada), ada)
+        // Sama dengan Rekap 7 Hari di Beranda agar "Pilihan minggu ini" tidak berbeda dengan dashboard
+        val terlewat = rekapCatatan(catatan, ada, akhir = LocalDate.now()).terlewat
         val unggulan = materiUntuk(terlewat?.komponen)
         EdukasiState(
             unggulan = unggulan,

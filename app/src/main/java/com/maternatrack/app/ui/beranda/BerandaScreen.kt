@@ -1,13 +1,15 @@
 package com.maternatrack.app.ui.beranda
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AddCircleOutline
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,29 +25,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.maternatrack.app.logic.BarisKomponen
 import com.maternatrack.app.logic.KomponenTerlewat
 import com.maternatrack.app.logic.RekapCatatan
 import com.maternatrack.app.model.KomponenGizi
 import com.maternatrack.app.model.StatusHarian
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.AppBar
-import com.maternatrack.app.ui.components.BarisPetak
 import com.maternatrack.app.ui.components.Bubble
 import com.maternatrack.app.ui.components.CentangHijau
+import com.maternatrack.app.ui.components.CincinProgres
 import com.maternatrack.app.ui.components.EdukasiCard
 import com.maternatrack.app.ui.components.HeaderCard
 import com.maternatrack.app.ui.components.JudulBagian
-import com.maternatrack.app.ui.components.PetakStatistik
+import com.maternatrack.app.ui.components.LayarUtama
 import com.maternatrack.app.ui.components.PiringHariIniCard
 import com.maternatrack.app.ui.components.TombolUtama
 import com.maternatrack.app.ui.components.gambar
 import com.maternatrack.app.ui.components.kartu
 import com.maternatrack.app.ui.components.namaJudul
-import com.maternatrack.app.ui.components.LayarUtama
 import com.maternatrack.app.ui.components.warna
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
@@ -56,7 +62,7 @@ import java.time.LocalDate
 
 /**
  * Dashboard: nama dan deskripsi aplikasi, piring hari ini, tombol ke form,
- * dan rekap seluruh catatan dari database (jumlah catatan, komponen tercatat,
+ * dan rekap 7 hari terakhir dari database (jumlah catatan, komponen tercatat,
  * persentase checklist, komponen yang paling sering belum dicatat).
  */
 @Composable
@@ -66,7 +72,7 @@ fun BerandaScreen(
     onCatat: () -> Unit,
     onRiwayat: () -> Unit,
     onEdukasi: () -> Unit,
-    onMateriKomponen: (KomponenGizi?) -> Unit,
+    onMateriKomponen: (KomponenGizi) -> Unit,
     viewModel: BerandaViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -96,12 +102,12 @@ fun BerandaScreen(
             item(key = "rekap") {
                 Column {
                     JudulBagian(
-                        "Rekap Catatan",
-                        tautan = "Lihat riwayat",
+                        "Rekap 7 Hari",
+                        tautan = if (s.rekap.jumlahCatatan > 0) "Lihat ${s.rekap.jumlahCatatan} catatan" else "Lihat riwayat",
                         onTautan = onRiwayat
                     )
                     Spacer(Modifier.height(12.dp))
-                    KartuRekap(s.rekap, onMateriKomponen)
+                    KartuRekap(s.rekap, s.hariIni, onMateriKomponen)
                 }
             }
             item(key = "edukasi") {
@@ -111,68 +117,164 @@ fun BerandaScreen(
     }
 }
 
+/**
+ * Rekap 7 hari: cincin persentase checklist, grid komponen x tanggal (warna = tercatat,
+ * abu = belum, bergaris = hari tanpa catatan), dan komponen yang paling sering terlewat.
+ * Setiap baris grid bisa diketuk untuk membaca materi komponennya.
+ */
 @Composable
-private fun KartuRekap(rekap: RekapCatatan, onMateriKomponen: (KomponenGizi?) -> Unit) {
+private fun KartuRekap(rekap: RekapCatatan, hariIni: LocalDate, onMateriKomponen: (KomponenGizi) -> Unit) {
     Column(
         Modifier
             .kartu()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(16.dp)
     ) {
-        BarisPetak {
-            PetakStatistik("${rekap.jumlahCatatan}", "Catatan makan", Modifier.weight(1f))
-            PetakStatistik("${rekap.komponenTercatat}/${rekap.komponenTarget}", "Komponen tercatat", Modifier.weight(1f))
-            PetakStatistik("${rekap.persentase}%", "Kelengkapan", Modifier.weight(1f))
-        }
-        HorizontalDivider(color = MtColor.Line)
-        val terlewat = rekap.terlewat
-        when {
-            rekap.jumlahHari == 0 -> Text(
-                "Rekap muncul setelah Bunda menyimpan catatan makan pertama.",
-                style = isi(13, 600),
+        // Tanpa catatan, cincin 0% akan terbaca "tercatat tapi kosong"; cukup kalimat penjelas
+        if (rekap.jumlahHari == 0) {
+            Text("Belum ada catatan", style = judul(17), color = MtColor.Ink)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "Rekap kelengkapan 7 hari muncul setelah Bunda mencatat makan.",
+                style = isi(13, 700),
                 color = MtColor.InkMuted
             )
-            terlewat == null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CentangHijau(animasi = false)
-                Spacer(Modifier.width(12.dp))
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CincinProgres(rekap.persentase, ukuran = 60.dp, tebal = 8.dp, gayaTeks = judul(15))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Kelengkapan piring", style = judul(17), color = MtColor.Ink)
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    "Semua komponen tercatat di setiap hari. Hebat, Bunda!",
+                    "${rekap.komponenTercatat} dari ${rekap.komponenTarget} komponen tercatat",
                     style = isi(13, 700),
-                    color = MtColor.Ink
+                    color = MtColor.InkMuted
                 )
             }
-            else -> BarisTerlewat(terlewat, onKlik = { onMateriKomponen(terlewat.komponen) })
+        }
+
+        Spacer(Modifier.height(18.dp))
+        GridKomponen(rekap, hariIni, onMateriKomponen)
+        Spacer(Modifier.height(14.dp))
+
+        val terlewat = rekap.terlewat
+        if (terlewat == null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MtColor.LimeTint, RoundedCornerShape(MtRadius.Md))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CentangHijau(animasi = false, ukuran = 28.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Semua komponen tercatat setiap hari. Hebat, Bunda!", style = isi(13, 800), color = MtColor.Ink)
+            }
+        } else {
+            SeringTerlewat(terlewat, onKlik = { onMateriKomponen(terlewat.komponen) })
+        }
+    }
+}
+
+private val LebarKepalaBaris = 108.dp
+
+@Composable
+private fun GridKomponen(rekap: RekapCatatan, hariIni: LocalDate, onMateriKomponen: (KomponenGizi) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(bottom = 4.dp)) {
+            Spacer(Modifier.width(LebarKepalaBaris))
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(JarakSel)) {
+                for (t in rekap.tanggal) {
+                    val hariIniKah = t == hariIni
+                    Text(
+                        "${t.dayOfMonth}",
+                        style = isi(11, if (hariIniKah) 800 else 700),
+                        color = if (hariIniKah) MtColor.Primary else MtColor.InkMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+        for (baris in rekap.perKomponen) {
+            BarisGrid(baris, rekap.jumlahHari, onKlik = { onMateriKomponen(baris.komponen) })
+        }
+    }
+}
+
+private val JarakSel = 4.dp
+
+@Composable
+private fun BarisGrid(baris: BarisKomponen, hariTercatat: Int, onKlik: () -> Unit) {
+    val k = baris.komponen
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MtRadius.Xs))
+            .clickable(role = Role.Button, onClickLabel = "Baca materi ${k.label}", onClick = onKlik)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${k.label}, tercatat ${baris.jumlahTercatat} dari $hariTercatat hari"
+            }
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Bubble(k.gambar, k.warna.mid, ukuran = 28.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            k.labelPendek,
+            style = isi(13, 800),
+            color = MtColor.Ink,
+            maxLines = 1,
+            modifier = Modifier.width(LebarKepalaBaris - 36.dp)
+        )
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(JarakSel)) {
+            for (nilai in baris.perHari) {
+                val bentuk = RoundedCornerShape(6.dp)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(18.dp)
+                        .then(
+                            when (nilai) {
+                                true -> Modifier.background(k.warna.kuat, bentuk)
+                                false -> Modifier.background(MtColor.DayEmpty, bentuk)
+                                null -> Modifier.border(1.dp, MtColor.Line, bentuk)
+                            }
+                        )
+                )
+            }
         }
     }
 }
 
 /** Komponen yang paling sering belum dicatat; ketuk untuk membaca materinya. */
 @Composable
-private fun BarisTerlewat(terlewat: KomponenTerlewat, onKlik: () -> Unit) {
+private fun SeringTerlewat(terlewat: KomponenTerlewat, onKlik: () -> Unit) {
+    val warna = terlewat.komponen.warna
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(MtRadius.Sm))
-            .clickable(role = Role.Button, onClickLabel = "Baca materi ${terlewat.komponen.label}", onClick = onKlik),
+            .clip(RoundedCornerShape(MtRadius.Md))
+            .background(lerp(warna.mid, Color.White, 0.55f))
+            .clickable(role = Role.Button, onClickLabel = "Baca materi ${terlewat.komponen.label}", onClick = onKlik)
+            .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Bubble(terlewat.komponen.gambar, terlewat.komponen.warna.mid, ukuran = 48.dp, ukuranGambar = 32.dp)
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Paling sering terlewat", style = isi(12, 700), color = MtColor.InkMuted)
-            Text(terlewat.komponen.label, style = judul(16), color = MtColor.Ink)
+            Text("Paling sering terlewat", style = isi(12, 800), color = warna.deep)
             Text(
-                "Belum tercatat di ${terlewat.jumlahHari} dari ${terlewat.dariHari} hari",
-                style = isi(12, 700),
-                color = terlewat.komponen.warna.deep
+                "${terlewat.komponen.label}, ${terlewat.jumlahHari} dari ${terlewat.dariHari} hari",
+                style = judul(15),
+                color = MtColor.Ink
             )
         }
+        Text("Baca materi", style = isi(13, 800), color = warna.deep)
         Icon(
             Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = MtColor.InkMuted,
-            modifier = Modifier.size(24.dp)
+            tint = warna.deep,
+            modifier = Modifier.size(22.dp)
         )
     }
 }

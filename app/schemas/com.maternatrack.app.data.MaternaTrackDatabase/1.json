@@ -1,0 +1,108 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "31996dd59ad3fecbe608aebfd552da10",
+    "entities": [
+      {
+        "tableName": "maternal_nutrition_record",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `tanggal` INTEGER NOT NULL, `waktu_makan` TEXT NOT NULL, `porsi_pokok` INTEGER NOT NULL, `porsi_hewani` INTEGER NOT NULL, `porsi_nabati` INTEGER NOT NULL, `porsi_sayur` INTEGER NOT NULL, `porsi_buah` INTEGER NOT NULL, `minum_suplemen` INTEGER NOT NULL, `catatan` TEXT NOT NULL, `dibuat_pada` INTEGER NOT NULL, `diubah_pada` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tanggal",
+            "columnName": "tanggal",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "waktuMakan",
+            "columnName": "waktu_makan",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "porsiPokok",
+            "columnName": "porsi_pokok",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "porsiHewani",
+            "columnName": "porsi_hewani",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "porsiNabati",
+            "columnName": "porsi_nabati",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "porsiSayur",
+            "columnName": "porsi_sayur",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "porsiBuah",
+            "columnName": "porsi_buah",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minumSuplemen",
+            "columnName": "minum_suplemen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "catatan",
+            "columnName": "catatan",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dibuatPada",
+            "columnName": "dibuat_pada",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "diubahPada",
+            "columnName": "diubah_pada",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_maternal_nutrition_record_tanggal",
+            "unique": false,
+            "columnNames": [
+              "tanggal"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_maternal_nutrition_record_tanggal` ON `${TABLE_NAME}` (`tanggal`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '31996dd59ad3fecbe608aebfd552da10')"
+    ]
+  }
+}

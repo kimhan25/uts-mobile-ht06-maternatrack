@@ -24,7 +24,7 @@ Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (
 2. Catat Makan: Simpan kosong → pesan kesalahan; porsi "a", "-1", "9" ditolak (uji 4, 6, 7, 8).
 3. Isi valid lalu simpan: toast, Dashboard dan rekap berubah, catatan muncul di kartu Piring hari ini (uji 5, 35).
 4. Pindah ke perangkat berdata simulasi. Dashboard: Rekap 7 Hari 83%, 35/42 komponen, grid komponen × tanggal, paling sering terlewat Lauk nabati → Baca materi (uji 15, 23).
-5. "Lihat 23 catatan" → Riwayat: grafik mingguan, segmen Lengkap, ketuk batang 29 (uji 3, 14).
+5. "Lihat 23 catatan" → Riwayat: grafik mingguan, chip Lengkap, ketuk batang 29 (uji 3, 14).
 6. Gulir Riwayat: bulan terlipat dan judulnya menempel; tombol Terbaru/Terlama; mode Cerita → cari "tempe"; tombol kalender → 14 Oktober; geser ke samping untuk pindah tab (uji 20, 22, 30, 33, 34).
 7. Baca isi kartu 29 Nov langsung di daftar → ketuk Siang → Detail → Ubah → tambah Buah → Simpan Perubahan (uji 9, 10, 11, 21).
 8. Hapus → Batal, lalu Hapus → Hapus, lalu Urungkan (uji 12, 13, 17).
@@ -48,7 +48,7 @@ Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (
 
 ## 5. Penutup (1 menit)
 
-- Semua 16 skenario minimum dan 20 skenario tambahan lulus; 41 defect ditemukan dan diperbaiki.
+- Semua 16 skenario minimum dan 20 skenario tambahan lulus; 47 defect ditemukan dan diperbaiki.
 - Batasan: arahan suplemen berlaku untuk semua hari, catatan baru dibatasi 7 hari terakhir.
 
 ## Persiapan live modification

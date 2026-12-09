@@ -83,7 +83,8 @@ fun BerandaScreen(
                 hariIni = s?.hariIni ?: LocalDate.now(),
                 lengkap = s?.ringkasanHariIni?.status == StatusHarian.LENGKAP,
                 pemicuLompat = pemicuLompat,
-                nama = s?.nama.orEmpty()
+                nama = s?.nama.orEmpty(),
+                usia = s?.usia
             )
         }
         // Konten berbasis database baru tampil setelah data pertama datang agar tidak berkedip "0"

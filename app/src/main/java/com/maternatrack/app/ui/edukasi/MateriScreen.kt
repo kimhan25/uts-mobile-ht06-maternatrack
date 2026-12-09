@@ -92,15 +92,8 @@ fun MateriScreen(id: String, onKembali: () -> Unit) {
                 Image(painterResource(gambarMateri(materi)), null, Modifier.size(140.dp))
             }
             Column {
-                Text(
-                    materi.kategori.label,
-                    style = isi(11, 800),
-                    color = warna.deep,
-                    modifier = Modifier
-                        .background(warna.mid, RoundedCornerShape(MtRadius.Xs))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-                Spacer(Modifier.height(10.dp))
+                Text(materi.kategori.label, style = isi(13, 800), color = warna.deep)
+                Spacer(Modifier.height(6.dp))
                 Text(materi.judul, style = judul(26), color = MtColor.Ink, modifier = Modifier.semantics { heading() })
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

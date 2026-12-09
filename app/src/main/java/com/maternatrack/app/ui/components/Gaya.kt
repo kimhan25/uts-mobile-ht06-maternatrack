@@ -73,11 +73,3 @@ object Suplemen {
 val KomponenGizi.gambar: Int get() = kelompok?.gambar ?: Suplemen.GAMBAR
 val KomponenGizi.warna: WarnaKategori get() = kelompok?.warna ?: Suplemen.warna
 
-/** Label pendek chip status di kartu hari. */
-val StatusHarian.labelChip: String
-    get() = when (this) {
-        StatusHarian.MULAI -> "Mulai"
-        StatusHarian.KURANG -> "Yuk lengkapi"
-        StatusHarian.HAMPIR -> "Sedikit lagi"
-        StatusHarian.LENGKAP -> "Hebat!"
-    }

@@ -65,7 +65,7 @@ import com.maternatrack.app.ui.components.KartuCerita
 import com.maternatrack.app.ui.components.KartuKosong
 import com.maternatrack.app.ui.components.KolomCari
 import com.maternatrack.app.ui.components.LayarUtama
-import com.maternatrack.app.ui.components.PilihanSegmen
+import com.maternatrack.app.ui.components.TabGaris
 import com.maternatrack.app.ui.components.RiwayatHariCard
 import com.maternatrack.app.ui.components.TombolIkonKecil
 import com.maternatrack.app.ui.components.ketukTekan
@@ -255,13 +255,13 @@ private fun KontrolCatatan(
             Spacer(Modifier.width(8.dp))
             TombolPil(Icons.Rounded.SwapVert, label = s.pilihan.urutan.label, deskripsi = "Ubah urutan", onKlik = viewModel::ubahUrutan)
         }
-        Spacer(Modifier.height(14.dp))
-        PilihanSegmen(
+        Spacer(Modifier.height(8.dp))
+        TabGaris(
             pilihan = ModeRiwayat.entries.map { it.label },
             terpilih = s.pilihan.mode.ordinal,
             onPilih = { viewModel.pilihMode(ModeRiwayat.entries[it]) }
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         // Chip status hanya berarti untuk kartu hari; mode Cerita menggantinya dengan pencarian
         AnimatedContent(
             targetState = s.pilihan.mode,
@@ -269,9 +269,15 @@ private fun KontrolCatatan(
             label = "kontrolMode"
         ) { mode ->
             when (mode) {
-                ModeRiwayat.HARI -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Chip sama lebar agar tepi kiri dan kanannya sejajar dengan kartu dan tab
+                ModeRiwayat.HARI -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (f in FilterStatus.entries) {
-                        ChipFilter(f.label, dipilih = f == s.pilihan.filter, onKlik = { viewModel.pilihFilter(f) })
+                        ChipFilter(
+                            f.label,
+                            dipilih = f == s.pilihan.filter,
+                            onKlik = { viewModel.pilihFilter(f) },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
                 ModeRiwayat.CERITA -> KolomCari(kataCari, onCari, petunjuk = "Cari cerita, misal: tempe")

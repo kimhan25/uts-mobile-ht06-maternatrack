@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.maternatrack.app.data.CatatanRepository
 import com.maternatrack.app.data.PengaturanRepository
 import com.maternatrack.app.logic.RekapCatatan
+import com.maternatrack.app.logic.UsiaKehamilan
+import com.maternatrack.app.logic.usiaKehamilan
 import com.maternatrack.app.logic.pesanEdukasi
 import com.maternatrack.app.logic.rekapCatatan
 import com.maternatrack.app.logic.ringkasanHari
@@ -22,7 +24,9 @@ data class BerandaState(
     val rekap: RekapCatatan,
     val pesanEdukasi: String,
     val adaArahanSuplemen: Boolean,
-    val nama: String
+    val nama: String,
+    /** Usia kehamilan dari HPL di Profil; null jika HPL belum diisi. */
+    val usia: UsiaKehamilan?
 )
 
 class BerandaViewModel(
@@ -34,8 +38,9 @@ class BerandaViewModel(
     val state: StateFlow<BerandaState?> = combine(
         catatanRepository.semuaCatatan,
         pengaturanRepository.adaArahanSuplemen,
-        pengaturanRepository.nama
-    ) { catatan, ada, nama ->
+        pengaturanRepository.nama,
+        pengaturanRepository.hpl
+    ) { catatan, ada, nama, hpl ->
         val hariIni = LocalDate.now()
         val ringkasan = ringkasanHari(hariIni, catatan, ada)
         BerandaState(
@@ -44,7 +49,8 @@ class BerandaViewModel(
             rekap = rekapCatatan(catatan, ada, akhir = hariIni),
             pesanEdukasi = pesanEdukasi(ringkasan),
             adaArahanSuplemen = ada,
-            nama = nama
+            nama = nama,
+            usia = hpl?.let { usiaKehamilan(it, hariIni) }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

@@ -172,17 +172,8 @@ private fun BagianIsiPiring(
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Isi piring", style = isi(13, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
-            Text(
-                "$jumlahDipilih kelompok dipilih",
-                style = isi(11, 800),
-                color = if (jumlahDipilih > 0) MtColor.Ink else MtColor.Primary,
-                modifier = Modifier
-                    .background(
-                        if (jumlahDipilih > 0) MtColor.LimeMid else MtColor.PinkSoft,
-                        RoundedCornerShape(MtRadius.Xs)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
+            // Gaya sama dengan penghitung karakter cerita
+            Text("$jumlahDipilih kelompok dipilih", style = isi(12, 700), color = MtColor.InkMuted)
         }
         // Pesan diletakkan dekat judul agar terlihat bersama pesan Waktu makan
         FieldError(hasil?.errorField?.get(FieldForm.ISI_PIRING), pemicuError, Modifier.padding(top = 8.dp))

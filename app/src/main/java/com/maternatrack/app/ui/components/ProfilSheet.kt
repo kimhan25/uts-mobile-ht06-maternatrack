@@ -54,6 +54,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.ContentScale
 import com.maternatrack.app.R
 import com.maternatrack.app.data.NAMA_MAKS
 import com.maternatrack.app.logic.HARI_KEHAMILAN
@@ -101,20 +105,20 @@ fun ProfilSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Avatar Bunda: ilustrasi maskot yang sama dengan sapaan Beranda, dipotong di bagian wajah
+                // Avatar Bunda: ilustrasi maskot utuh di ubin kuning, sama seperti ubin ilustrasi
+                // waktu makan di Detail dan ubin materi di Edukasi
                 Box(
                     Modifier
-                        .size(60.dp)
-                        .clip(CircleShape)
-                        .background(MtColor.Header),
-                    contentAlignment = Alignment.TopCenter
+                        .size(64.dp)
+                        .background(MtColor.Header, RoundedCornerShape(MtRadius.Md))
+                        .padding(start = 4.dp, end = 4.dp, top = 6.dp),
+                    contentAlignment = Alignment.BottomCenter
                 ) {
                     Image(
                         painterResource(R.drawable.art_maskot),
                         contentDescription = null,
-                        modifier = Modifier
-                            .requiredSize(104.dp)
-                            .offset(x = 4.dp, y = 30.dp)
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
                 Spacer(Modifier.width(14.dp))
@@ -239,7 +243,7 @@ private fun KartuDataBunda(
         }
         if (usia != null) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                BilahKehamilan(usia.kemajuan)
+                BilahKehamilan(usia.kemajuan, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 Row {
                     for (t in 1..3) {
@@ -259,19 +263,22 @@ private fun KartuDataBunda(
 
 /** Bilah 40 minggu: lintasan lilac, isi pink beranimasi, garis putih di batas minggu 14 dan 28. */
 @Composable
-private fun BilahKehamilan(kemajuan: Float) {
+internal fun BilahKehamilan(
+    kemajuan: Float,
+    modifier: Modifier = Modifier,
+    tinggi: Dp = 12.dp,
+    lintasan: Color = MtColor.Tint,
+    pemisah: Color = MtColor.Surface
+) {
     val isi by animateFloatAsState(kemajuan, tween(700), label = "kemajuanKehamilan")
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(12.dp)
-    ) {
+    // Bilah 40 minggu; celah tipis berwarna latar menandai batas trimester (minggu 14 dan 28)
+    Canvas(modifier.height(tinggi)) {
         val r = CornerRadius(size.height / 2, size.height / 2)
-        drawRoundRect(MtColor.Tint, cornerRadius = r)
+        drawRoundRect(lintasan, cornerRadius = r)
         drawRoundRect(MtColor.Primary, size = Size(size.width * isi, size.height), cornerRadius = r)
         for (minggu in listOf(14, 28)) {
             val x = size.width * minggu * 7 / HARI_KEHAMILAN
-            drawRect(MtColor.Surface, topLeft = Offset(x - 1.5f, 0f), size = Size(3f, size.height))
+            drawRect(pemisah, topLeft = Offset(x - 1.5f, 0f), size = Size(3f, size.height))
         }
     }
 }

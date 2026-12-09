@@ -81,5 +81,3 @@ fun warnaProgres(persen: Int): Color {
 /** Warna lintasan cincin: warna progres dicampur 78% putih. */
 fun warnaTrack(persen: Int): Color = lerp(warnaProgres(persen), Color.White, 0.78f)
 
-/** Warna teks chip status: warna progres dicampur 35% Ink agar terbaca. */
-fun warnaTeksStatus(persen: Int): Color = lerp(warnaProgres(persen), MtColor.Ink, 0.35f)

@@ -10,6 +10,9 @@ const val HARI_KEHAMILAN = 280L
 data class UsiaKehamilan(val minggu: Int, val hari: Int, val trimester: Int) {
     /** Bagian dari 40 minggu, 0..1, untuk bilah kemajuan. */
     val kemajuan: Float get() = ((minggu * 7 + hari) / HARI_KEHAMILAN.toFloat()).coerceIn(0f, 1f)
+
+    /** Hari tersisa sampai HPL. */
+    val sisaHari: Int get() = (HARI_KEHAMILAN - (minggu * 7 + hari)).toInt()
 }
 
 /**
@@ -29,6 +32,10 @@ fun usiaKehamilan(hpl: LocalDate, hariIni: LocalDate): UsiaKehamilan? {
     }
     return UsiaKehamilan(minggu, berjalan % 7, trimester)
 }
+
+/** "140 hari menuju HPL"; pada hari HPL sendiri "Hari ini HPL Bunda". */
+fun labelSisaHpl(usia: UsiaKehamilan): String =
+    if (usia.sisaHari == 0) "Hari ini HPL Bunda" else "${usia.sisaHari} hari menuju HPL"
 
 /** "Minggu ke-24, trimester 2" */
 fun labelUsia(usia: UsiaKehamilan): String = "Minggu ke-${usia.minggu}, trimester ${usia.trimester}"

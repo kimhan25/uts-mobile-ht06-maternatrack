@@ -46,7 +46,6 @@ import com.maternatrack.app.model.KelompokMakanan
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.BarAtas
 import com.maternatrack.app.ui.components.Bubble
-import com.maternatrack.app.ui.components.ChipStatus
 import com.maternatrack.app.ui.components.CincinProgres
 import com.maternatrack.app.ui.components.DialogKonfirmasi
 import com.maternatrack.app.ui.components.KartuKosong
@@ -252,7 +251,6 @@ private fun KartuHariItu(d: DetailState.Ada) {
                 color = MtColor.InkMuted
             )
         }
-        ChipStatus(r)
     }
 }
 

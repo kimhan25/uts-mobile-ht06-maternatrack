@@ -121,12 +121,7 @@ private fun KartuLengkap(adaArahanSuplemen: Boolean, onTutup: () -> Unit, modifi
             Modifier.padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                Modifier
-                    .background(MtColor.LimeMid, CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.CheckCircle, null, tint = MtColor.LimeDeep, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("$jumlah dari $jumlah terpenuhi", style = isi(13, 800), color = MtColor.LimeDeep)

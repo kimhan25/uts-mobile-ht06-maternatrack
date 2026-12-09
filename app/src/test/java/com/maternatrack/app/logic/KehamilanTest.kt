@@ -32,4 +32,12 @@ class KehamilanTest {
         assertNull(usiaKehamilan(hariIni.plusDays(HARI_KEHAMILAN + 1), hariIni))
         assertEquals(UsiaKehamilan(40, 0, 3), usiaKehamilan(hariIni, hariIni))
     }
+
+    @Test
+    fun sisaHariMenujuHplUntukSapaanBeranda() {
+        val u = usiaKehamilan(hariIni.plusDays(134), hariIni)!!
+        assertEquals(134, u.sisaHari)
+        assertEquals("134 hari menuju HPL", labelSisaHpl(u))
+        assertEquals("Hari ini HPL Bunda", labelSisaHpl(usiaKehamilan(hariIni, hariIni)!!))
+    }
 }

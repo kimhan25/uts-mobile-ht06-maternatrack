@@ -44,8 +44,6 @@ import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
-import com.maternatrack.app.ui.theme.warnaTeksStatus
-import com.maternatrack.app.ui.theme.warnaTrack
 import java.time.LocalDate
 
 /**
@@ -74,7 +72,6 @@ fun RiwayatHariCard(
                     color = MtColor.InkMuted
                 )
             }
-            ChipStatus(ringkasan)
         }
         for ((i, c) in catatan.withIndex()) {
             HorizontalDivider(thickness = 1.dp, color = MtColor.Line)
@@ -90,19 +87,6 @@ fun RiwayatHariCard(
             )
         }
     }
-}
-
-/** Chip status kelengkapan, warnanya mengikuti persentase seperti cincin. */
-@Composable
-fun ChipStatus(ringkasan: RingkasanHarian, modifier: Modifier = Modifier) {
-    Text(
-        ringkasan.status.labelChip,
-        style = isi(11, 800),
-        color = warnaTeksStatus(ringkasan.persentase),
-        modifier = modifier
-            .background(warnaTrack(ringkasan.persentase), RoundedCornerShape(MtRadius.Xs))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    )
 }
 
 /**

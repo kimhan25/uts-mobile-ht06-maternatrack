@@ -33,7 +33,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.R
+import com.maternatrack.app.logic.UsiaKehamilan
 import com.maternatrack.app.logic.formatPanjang
+import com.maternatrack.app.logic.labelSisaHpl
+import com.maternatrack.app.logic.labelUsia
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
@@ -41,8 +44,9 @@ import com.maternatrack.app.ui.theme.judul
 import java.time.LocalDate
 
 /**
- * Kartu sapaan kuning: tanggal, sapaan, satu kalimat, dan maskot Bunda yang mengambang.
- * [nama] panggilan dari Profil; kosong berarti cukup "Bunda".
+ * Kartu sapaan kuning: tanggal, sapaan, dan maskot Bunda yang mengambang. [nama] panggilan
+ * dari Profil; kosong berarti cukup "Bunda". Jika HPL sudah diisi ([usia] tidak null), kalimat
+ * ajakan diganti usia kehamilan, bilah 40 minggu, dan sisa hari menuju HPL.
  */
 @Composable
 fun HeaderCard(
@@ -50,7 +54,8 @@ fun HeaderCard(
     lengkap: Boolean,
     pemicuLompat: Int,
     modifier: Modifier = Modifier,
-    nama: String = ""
+    nama: String = "",
+    usia: UsiaKehamilan? = null
 ) {
     val panggilan = nama.trim().ifEmpty { "Bunda" }
     val sapaan = if (lengkap) "Hebat, $panggilan!" else "Halo, $panggilan!"
@@ -112,14 +117,28 @@ fun HeaderCard(
                 softWrap = false
             )
             Spacer(Modifier.height(4.dp))
-            // Baris dipatah manual agar seimbang dan tidak menyisakan satu kata di baris kedua
-            Text(
-                if (lengkap) "Isi piring hari ini\nsudah lengkap" else "Yuk lengkapi isi piring\nhari ini",
-                style = isi(14, 600),
-                color = MtColor.Ink,
-                maxLines = 2,
-                modifier = Modifier.width(180.dp)
-            )
+            if (usia != null) {
+                Text(labelUsia(usia), style = isi(14, 800), color = MtColor.Ink)
+                Spacer(Modifier.height(8.dp))
+                BilahKehamilan(
+                    usia.kemajuan,
+                    Modifier.width(168.dp),
+                    tinggi = 8.dp,
+                    lintasan = MtColor.Surface,
+                    pemisah = MtColor.Header
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(labelSisaHpl(usia), style = isi(12, 700), color = MtColor.Ink)
+            } else {
+                // Baris dipatah manual agar seimbang dan tidak menyisakan satu kata di baris kedua
+                Text(
+                    if (lengkap) "Isi piring hari ini\nsudah lengkap" else "Yuk lengkapi isi piring\nhari ini",
+                    style = isi(14, 600),
+                    color = MtColor.Ink,
+                    maxLines = 2,
+                    modifier = Modifier.width(180.dp)
+                )
+            }
         }
     }
 }

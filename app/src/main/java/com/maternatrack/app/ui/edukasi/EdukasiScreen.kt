@@ -66,13 +66,21 @@ fun EdukasiScreen(
             item(key = "unggulan") { KartuUnggulan(state.unggulan, onKlik = { onBukaMateri(state.unggulan.id) }) }
         }
         item(key = "kategori") {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ChipFilter("Semua", dipilih = state.kategori == null, onKlik = { viewModel.pilihKategori(null) })
+            // Chip sama lebar agar tepi kiri dan kanannya sejajar dengan kartu
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChipFilter(
+                    "Semua",
+                    dipilih = state.kategori == null,
+                    onKlik = { viewModel.pilihKategori(null) },
+                    modifier = Modifier.weight(1f)
+                )
                 for (k in KategoriMateri.entries) {
-                    ChipFilter(k.label, dipilih = state.kategori == k, onKlik = { viewModel.pilihKategori(k) })
+                    ChipFilter(
+                        k.label,
+                        dipilih = state.kategori == k,
+                        onKlik = { viewModel.pilihKategori(k) },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -110,8 +118,9 @@ private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit) {
                 null,
                 Modifier
                     .align(Alignment.CenterEnd)
-                    .offset(x = 18.dp)
-                    .size(if (materi.komponen == null) 180.dp else 130.dp)
+                    // Ilustrasi kelompok makanan utuh di dalam kartu; maskot boleh terpotong di tepi
+                    .offset(x = if (materi.komponen == null) 18.dp else (-12).dp)
+                    .size(if (materi.komponen == null) 180.dp else 124.dp)
             )
         }
         Column(
@@ -120,15 +129,8 @@ private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit) {
                 .padding(start = 20.dp, top = 20.dp, bottom = 20.dp)
                 .width(200.dp)
         ) {
-            Text(
-                "Pilihan minggu ini",
-                style = isi(11, 800),
-                color = warna.deep,
-                modifier = Modifier
-                    .background(MtColor.Surface, RoundedCornerShape(MtRadius.Xs))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
-            Spacer(Modifier.height(10.dp))
+            Text("Pilihan minggu ini", style = isi(13, 800), color = warna.deep)
+            Spacer(Modifier.height(6.dp))
             Text(materi.judul, style = judul(22), color = MtColor.Ink)
             Spacer(Modifier.height(6.dp))
             Text(materi.ringkasan, style = isi(13, 600), color = MtColor.Ink)

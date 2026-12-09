@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,12 +31,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,59 +58,57 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.ui.theme.MtColor
+import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 
 /**
- * Pemilih bersegmen dengan indikator pink yang bergeser ke pilihan baru, sama seperti
- * indikator navbar. Garis luar dan tinggi mengikuti chip filter.
+ * Tab bergaris bawah selebar layar: label di tengah tiap tab, garis tipis penuh dari tepi ke
+ * tepi, dan garis pink tebal di bawah tab terpilih yang bergeser ke tab baru.
  */
 @Composable
-fun PilihanSegmen(
+fun TabGaris(
     pilihan: List<String>,
     terpilih: Int,
     onPilih: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(
-        modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .border(1.5.dp, MtColor.Line, CircleShape)
-            .padding(4.dp)
-    ) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val lebar = maxWidth / pilihan.size
         val geser by animateDpAsState(
             lebar * terpilih,
             spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-            label = "indikatorSegmen"
-        )
-        Box(
-            Modifier
-                .offset { IntOffset(geser.roundToPx(), 0) }
-                .width(lebar)
-                .fillMaxHeight()
-                .background(MtColor.Primary, CircleShape)
+            label = "indikatorTab"
         )
         Row(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .height(48.dp)
                 .selectableGroup()
         ) {
             pilihan.forEachIndexed { i, label ->
                 val dipilih = i == terpilih
-                val warna by animateColorAsState(if (dipilih) MtColor.Surface else MtColor.Ink, label = "teksSegmen")
+                val warna by animateColorAsState(if (dipilih) MtColor.Ink else MtColor.InkMuted, label = "teksTab")
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(topStart = MtRadius.Sm, topEnd = MtRadius.Sm))
                         .selectable(selected = dipilih, role = Role.Tab, onClick = { onPilih(i) }),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, style = isi(14, 800), color = warna)
+                    Text(label, style = isi(15, 800), color = warna)
                 }
             }
         }
+        HorizontalDivider(Modifier.align(Alignment.BottomStart), thickness = 1.dp, color = MtColor.Line)
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .offset { IntOffset(geser.roundToPx(), 0) }
+                .width(lebar)
+                .height(3.dp)
+                .background(MtColor.Primary, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+        )
     }
 }
 

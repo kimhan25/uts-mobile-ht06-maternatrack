@@ -1,6 +1,5 @@
 package com.maternatrack.app.data
 
-import com.maternatrack.app.logic.dataSimulasi
 import com.maternatrack.app.model.CatatanMakan
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -15,8 +14,6 @@ class CatatanRepository(private val dao: MaternalNutritionDao) {
 
     /** Semua catatan, tanggal terbaru dulu; dalam satu tanggal diurutkan Sarapan, Siang, Malam, Camilan. */
     val semuaCatatan: Flow<List<CatatanMakan>> = dao.observeAll().map { it.keDaftarCatatan() }
-
-    val jumlahCatatan: Flow<Int> = dao.observeCount()
 
     /** Tanggal catatan paling awal, null jika database kosong. */
     val tanggalPertama: Flow<LocalDate?> = dao.observeTanggalPertama()
@@ -50,14 +47,9 @@ class CatatanRepository(private val dao: MaternalNutritionDao) {
         dao.insert(catatan.keEntity())
     }
 
+    /** Mengosongkan tabel; dipakai test end-to-end agar mulai dari keadaan bersih. */
     suspend fun hapusSemua() {
         dao.deleteAll()
-    }
-
-    /** Mengisi contoh catatan 7 hari terakhir untuk demonstrasi. */
-    suspend fun isiDataSimulasi(hariIni: LocalDate) {
-        val sekarang = System.currentTimeMillis()
-        dao.insertAll(dataSimulasi(hariIni, sekarang).map { it.keEntity() })
     }
 
     private fun List<MaternalNutritionRecordEntity>.keDaftarCatatan(): List<CatatanMakan> =

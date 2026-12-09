@@ -95,7 +95,6 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
     }
 
     val adaArahanSuplemen by appViewModel.adaArahanSuplemen.collectAsStateWithLifecycle()
-    val jumlahCatatan by appViewModel.jumlahCatatan.collectAsStateWithLifecycle()
 
     // Toast hasil operasi; pesan hapus tampil lebih lama agar sempat diurungkan
     var pesan by remember { mutableStateOf<PesanOperasi?>(null) }
@@ -314,9 +313,6 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
         ProfilSheet(
             adaArahanSuplemen = adaArahanSuplemen,
             onUbahArahan = appViewModel::ubahArahanSuplemen,
-            jumlahCatatan = jumlahCatatan,
-            onIsiDataSimulasi = appViewModel::isiDataSimulasi,
-            onHapusSemua = appViewModel::hapusSemua,
             onTutup = { profilTerbuka = false }
         )
     }

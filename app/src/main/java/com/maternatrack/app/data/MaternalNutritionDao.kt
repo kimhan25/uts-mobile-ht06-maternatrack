@@ -19,9 +19,6 @@ interface MaternalNutritionDao {
     @Insert
     suspend fun insert(record: MaternalNutritionRecordEntity): Long
 
-    @Insert
-    suspend fun insertAll(records: List<MaternalNutritionRecordEntity>)
-
     @Query("SELECT * FROM maternal_nutrition_record ORDER BY tanggal DESC, id ASC")
     fun observeAll(): Flow<List<MaternalNutritionRecordEntity>>
 

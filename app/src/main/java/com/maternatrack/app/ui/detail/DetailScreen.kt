@@ -19,11 +19,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,6 +54,7 @@ import com.maternatrack.app.ui.components.Suplemen
 import com.maternatrack.app.ui.components.TombolGaris
 import com.maternatrack.app.ui.components.TombolUtama
 import com.maternatrack.app.ui.components.gambar
+import com.maternatrack.app.ui.components.KutipanCerita
 import com.maternatrack.app.ui.components.kartu
 import com.maternatrack.app.ui.components.namaLengkap
 import com.maternatrack.app.ui.components.warna
@@ -168,35 +166,38 @@ private fun KartuJudul(d: DetailState.Ada) {
 /** Kelima kelompok makanan beserta porsinya, ditambah status suplemen. */
 @Composable
 private fun KartuIsiPiring(c: CatatanMakan, adaArahanSuplemen: Boolean) {
-    Column(
-        Modifier
-            .kartu()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Isi piring", style = judul(16), color = MtColor.Ink)
-        for (k in KelompokMakanan.entries) {
-            val porsi = c.porsi[k]
-            BarisKomponen(
-                gambar = k.gambar,
-                warnaMid = k.warna.mid,
-                nama = k.label,
-                contoh = k.contoh,
-                nilai = if (porsi == null) "Tidak dicatat" else "$porsi porsi",
-                menyala = porsi != null
-            )
+    // Garis pemisah suplemen membentang penuh dari tepi ke tepi kartu, sama seperti kartu lain
+    Column(Modifier.kartu()) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Isi piring", style = judul(16), color = MtColor.Ink)
+            for (k in KelompokMakanan.entries) {
+                val porsi = c.porsi[k]
+                BarisKomponen(
+                    gambar = k.gambar,
+                    warnaMid = k.warna.mid,
+                    nama = k.label,
+                    contoh = k.contoh,
+                    nilai = if (porsi == null) "Tidak dicatat" else "$porsi porsi",
+                    menyala = porsi != null
+                )
+            }
         }
         // Suplemen ditampilkan jika dihitung, atau jika catatan lama sempat mencatatnya
         if (adaArahanSuplemen || c.minumSuplemen) {
             HorizontalDivider(color = MtColor.Line)
-            BarisKomponen(
-                gambar = Suplemen.GAMBAR,
-                warnaMid = Suplemen.warna.mid,
-                nama = Suplemen.LABEL,
-                contoh = "Sesuai arahan nakes",
-                nilai = if (c.minumSuplemen) "Sudah diminum" else "Belum",
-                menyala = c.minumSuplemen
-            )
+            Box(Modifier.padding(16.dp)) {
+                BarisKomponen(
+                    gambar = Suplemen.GAMBAR,
+                    warnaMid = Suplemen.warna.mid,
+                    nama = Suplemen.LABEL,
+                    contoh = "Sesuai arahan nakes",
+                    nilai = if (c.minumSuplemen) "Sudah diminum" else "Belum",
+                    menyala = c.minumSuplemen
+                )
+            }
         }
     }
 }
@@ -226,21 +227,7 @@ private fun KartuCerita(cerita: String) {
         if (cerita.isBlank()) {
             Text("Tidak ada cerita untuk catatan ini.", style = isi(13, 600), color = MtColor.InkMuted)
         } else {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.ChatBubbleOutline, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "“$cerita”",
-                    style = isi(14, 700).copy(fontStyle = FontStyle.Italic),
-                    color = MtColor.Ink
-                )
-            }
+            KutipanCerita(cerita, maksBaris = Int.MAX_VALUE)
         }
     }
 }

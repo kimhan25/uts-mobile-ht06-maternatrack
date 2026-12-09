@@ -3,6 +3,7 @@ package com.maternatrack.app.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,13 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -24,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,22 +46,19 @@ import java.time.LocalDate
 
 /**
  * Kartu satu hari: cincin persentase, tanggal, dan chip status, lalu setiap waktu makan
- * beserta isinya (kelompok + porsi, suplemen, cerita). Isi catatan terbaca langsung di sini;
- * mengetuk satu waktu makan membuka Detail untuk mengubah atau menghapusnya.
+ * dengan ilustrasi isi piringnya dan cerita Bunda. Garis pemisah membentang penuh dari tepi ke
+ * tepi kartu. Mengetuk satu waktu makan membuka Detail untuk melihat porsi, mengubah, atau menghapus.
  */
 @Composable
 fun RiwayatHariCard(
     ringkasan: RingkasanHarian,
+    catatan: List<CatatanMakan>,
     hariIni: LocalDate,
     onBukaCatatan: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier
-            .kartu()
-            .padding(8.dp)
-    ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.kartu()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             CincinProgres(ringkasan.persentase, ukuran = 48.dp, tebal = 6.dp, gayaTeks = judul(12))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -71,9 +72,18 @@ fun RiwayatHariCard(
             }
             ChipStatus(ringkasan)
         }
-        for (c in ringkasan.catatan) {
-            HorizontalDivider(Modifier.padding(horizontal = 8.dp), thickness = 1.dp, color = MtColor.Line)
-            BarisCatatan(c, onKlik = { onBukaCatatan(c.id) })
+        for ((i, c) in catatan.withIndex()) {
+            HorizontalDivider(thickness = 1.dp, color = MtColor.Line)
+            BarisCatatan(
+                c,
+                onKlik = { onBukaCatatan(c.id) },
+                // Riak baris terakhir mengikuti sudut bawah kartu
+                bentuk = if (i == catatan.lastIndex) {
+                    RoundedCornerShape(bottomStart = MtRadius.Lg, bottomEnd = MtRadius.Lg)
+                } else {
+                    RectangleShape
+                }
+            )
         }
     }
 }
@@ -91,68 +101,82 @@ fun ChipStatus(ringkasan: RingkasanHarian, modifier: Modifier = Modifier) {
     )
 }
 
-/** Satu waktu makan dengan seluruh isinya; ketuk untuk membuka Detail. */
+/**
+ * Satu waktu makan: ilustrasi waktu, nama, ilustrasi isi piring (angka kecil jika porsi lebih
+ * dari 1), lalu cerita dalam kotak kutipan. Ketuk untuk membuka Detail.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit) {
-    Row(
+private fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
+    Column(
         Modifier
             .fillMaxWidth()
-            .ketukTekan(
-                RoundedCornerShape(MtRadius.Md),
-                onClickLabel = "Ubah atau hapus ${c.waktu.label}",
-                skalaTekan = 0.98f,
-                onClick = onKlik
-            )
-            .padding(start = 8.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .ketukTekan(bentuk, onClickLabel = "Buka detail ${c.waktu.label}", skalaTekan = 0.98f, onClick = onKlik)
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(c.waktu.gambar), null, Modifier.size(24.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(c.waktu.label, style = judul(15), color = MtColor.Ink)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(c.waktu.gambar), null, Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(c.waktu.label, style = isi(14, 800), color = MtColor.Ink, modifier = Modifier.width(68.dp))
             FlowRow(
+                Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Urutkan sesuai urutan enum agar tampilan konsisten
                 for (k in KelompokMakanan.entries.filter { it in c.porsi }) {
-                    ChipIsi(k.gambar, "${k.labelPendek} ${c.porsi.getValue(k)}", k.warna.mid)
+                    ThumbPorsi(k.gambar, k.warna.mid, c.porsi.getValue(k))
                 }
-                if (c.minumSuplemen) ChipIsi(Suplemen.GAMBAR, Suplemen.LABEL, Suplemen.warna.mid)
+                if (c.minumSuplemen) ThumbPorsi(Suplemen.GAMBAR, Suplemen.warna.mid, 1)
             }
-            if (c.cerita.isNotBlank()) {
-                Text(
-                    "“${c.cerita}”",
-                    style = isi(13, 600).copy(fontStyle = FontStyle.Italic),
-                    color = MtColor.InkMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MtColor.InkMuted,
+                modifier = Modifier.size(22.dp)
+            )
         }
+        if (c.cerita.isNotBlank()) KutipanCerita(c.cerita)
+    }
+}
+
+/** Cerita Bunda dalam kotak kutipan lilac dengan ikon balon pesan, sama seperti di Detail. */
+@Composable
+fun KutipanCerita(cerita: String, modifier: Modifier = Modifier, maksBaris: Int = 3) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
         Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MtColor.InkMuted,
-            modifier = Modifier.size(22.dp)
+            Icons.Rounded.ChatBubbleOutline,
+            null,
+            tint = MtColor.Primary,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(18.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "“$cerita”",
+            style = isi(13, 700).copy(fontStyle = FontStyle.Italic),
+            color = MtColor.Ink,
+            maxLines = maksBaris,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
-/** Chip isi piring: ilustrasi kecil dan label porsi, misalnya "Pokok 1". */
+/** Thumbnail kelompok dengan badge porsi jika lebih dari 1. */
 @Composable
-fun ChipIsi(gambar: Int, label: String, warnaMid: Color) {
-    Row(
-        Modifier
-            .background(warnaMid, CircleShape)
-            .padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Bubble(gambar, MtColor.Surface, ukuran = 22.dp)
-        Spacer(Modifier.width(5.dp))
-        Text(label, style = isi(12, 800), color = MtColor.Ink)
+fun ThumbPorsi(gambar: Int, latar: Color, porsi: Int, ukuran: Int = 30) {
+    Box {
+        Bubble(gambar, latar, ukuran = ukuran.dp)
+        if (porsi > 1) {
+            BadgePorsi(porsi, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp))
+        }
     }
 }

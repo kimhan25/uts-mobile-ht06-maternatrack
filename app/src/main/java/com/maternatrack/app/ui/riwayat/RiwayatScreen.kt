@@ -1,10 +1,14 @@
 package com.maternatrack.app.ui.riwayat
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.ui.graphics.graphicsLayer
+import com.maternatrack.app.logic.Urutan
+import com.maternatrack.app.logic.formatPendek
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +46,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maternatrack.app.R
 import com.maternatrack.app.logic.FilterStatus
 import com.maternatrack.app.logic.formatBulanPanjang
-import com.maternatrack.app.logic.formatPanjang
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.AppBar
 import com.maternatrack.app.ui.components.ChipFilter
@@ -57,12 +59,12 @@ import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
-import java.time.LocalDate
 
 /**
- * Riwayat: grafik minggu di atas, lalu seluruh catatan dari yang terbaru, dikelompokkan per
- * bulan dengan judul bulan yang menempel saat digulir. Filter tanggal: ketuk batang grafik
- * atau tombol "Pilih tanggal". Filter status: Semua, Lengkap, Belum lengkap.
+ * Riwayat: grafik minggu di atas, lalu seluruh catatan dikelompokkan per bulan. Judul bulan
+ * menempel saat digulir dan bisa diketuk untuk membuka atau menutup isinya (bawaan: hanya bulan
+ * pertama terbuka). Urutan Terbaru/Terlama. Filter: tanggal (batang grafik atau kalender),
+ * status kelengkapan, dan "Ada cerita" untuk melihat semua cerita Bunda sekaligus.
  */
 @Composable
 fun RiwayatScreen(
@@ -120,20 +122,36 @@ fun RiwayatScreen(
                             .weight(1f)
                             .semantics { heading() }
                     )
-                    TombolPilihTanggal(onKlik = { kalenderTerbuka = true })
+                    TombolUrutan(s.pilihan.urutan, onKlik = viewModel::ubahUrutan)
                 }
                 Spacer(Modifier.height(12.dp))
+                // Semua filter terlihat sekaligus dalam dua baris (tidak digeser ke samping agar tidak
+                // berebut gestur dengan geser antar tab): status kelengkapan, lalu tanggal dan cerita
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (f in FilterStatus.entries) {
-                        ChipFilter(f.label, dipilih = f == s.filter, onKlik = { viewModel.pilihFilter(f) })
+                        ChipFilter(f.label, dipilih = f == s.pilihan.filter, onKlik = { viewModel.pilihFilter(f) })
                     }
                 }
-                AnimatedVisibility(
-                    visible = s.tanggalDipilih != null,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    s.tanggalDipilih?.let { PenandaTanggal(it, onHapus = viewModel::hapusPilihanTanggal) }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val t = s.tanggalDipilih
+                    if (t == null) {
+                        ChipFilter("Tanggal", dipilih = false, onKlik = { kalenderTerbuka = true }, ikon = Icons.Rounded.CalendarMonth)
+                    } else {
+                        ChipFilter(
+                            formatPendek(t),
+                            dipilih = true,
+                            onKlik = viewModel::hapusPilihanTanggal,
+                            ikon = Icons.Rounded.CalendarMonth,
+                            ikonAkhir = Icons.Rounded.Close
+                        )
+                    }
+                    ChipFilter(
+                        "Ada cerita",
+                        dipilih = s.pilihan.hanyaBercerita,
+                        onKlik = viewModel::ubahHanyaBercerita,
+                        ikon = Icons.Rounded.ChatBubbleOutline
+                    )
                 }
             }
         }
@@ -141,8 +159,9 @@ fun RiwayatScreen(
         if (s.bulan.isEmpty()) {
             item(key = "kosong_filter") {
                 val pesan = when {
-                    s.hariSebelumFilterStatus == 0 -> "Belum ada catatan pada tanggal ini."
-                    s.filter == FilterStatus.LENGKAP -> "Belum ada hari yang lengkap di sini."
+                    s.hariSebelumFilter == 0 -> "Belum ada catatan pada tanggal ini."
+                    s.pilihan.hanyaBercerita -> "Belum ada catatan yang berisi cerita di sini."
+                    s.pilihan.filter == FilterStatus.LENGKAP -> "Belum ada hari yang lengkap di sini."
                     else -> "Semua hari di sini sudah lengkap. Hebat, Bunda!"
                 }
                 KartuKosong(
@@ -153,18 +172,27 @@ fun RiwayatScreen(
             }
         } else {
             for (b in s.bulan) {
-                // Judul bulan menempel di puncak layar selama kartu bulan itu masih terlihat
+                val terbuka = b.bulan in s.bulanTerbuka
+                // Judul bulan menempel di puncak layar dan bisa diketuk untuk membuka atau menutup isinya
                 stickyHeader(key = "bulan_${b.bulan}") {
-                    JudulBulan(formatBulanPanjang(b.bulan), b.jumlahCatatan)
-                }
-                // animateItem membuat kartu bergeser halus saat filter berubah
-                items(b.hari, key = { "hari_${it.tanggal}" }) { hari ->
-                    RiwayatHariCard(
-                        ringkasan = hari,
-                        hariIni = s.hariIni,
-                        onBukaCatatan = onBukaCatatan,
-                        modifier = Modifier.animateItem()
+                    JudulBulan(
+                        formatBulanPanjang(b.bulan),
+                        b.jumlahCatatan,
+                        terbuka = terbuka,
+                        onKlik = { viewModel.bukaTutupBulan(b.bulan, s.bulanTerbuka) }
                     )
+                }
+                if (terbuka) {
+                    // animateItem membuat kartu bergeser halus saat filter, urutan, atau bulan berubah
+                    items(b.hari, key = { "hari_${it.ringkasan.tanggal}" }) { hari ->
+                        RiwayatHariCard(
+                            ringkasan = hari.ringkasan,
+                            catatan = hari.tampil,
+                            hariIni = s.hariIni,
+                            onBukaCatatan = onBukaCatatan,
+                            modifier = Modifier.animateItem()
+                        )
+                    }
                 }
             }
         }
@@ -188,63 +216,54 @@ fun RiwayatScreen(
     }
 }
 
-/** Tombol bergaris kecil di samping judul "Catatan Makan" untuk membuka kalender. */
+/** Tombol urutan: Terbaru atau Terlama, ketuk untuk membalik. */
 @Composable
-private fun TombolPilihTanggal(onKlik: () -> Unit) {
+private fun TombolUrutan(urutan: Urutan, onKlik: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 40.dp)
-            .ketukTekan(CircleShape, onClickLabel = "Pilih tanggal", onClick = onKlik)
+            .ketukTekan(CircleShape, onClickLabel = "Ubah urutan", onClick = onKlik)
             .border(1.5.dp, MtColor.Line, CircleShape)
             .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.CalendarMonth, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.SwapVert, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Pilih tanggal", style = isi(13, 800), color = MtColor.Ink)
+        AnimatedContent(targetState = urutan.label, label = "labelUrutan") { label ->
+            Text(label, style = isi(13, 800), color = MtColor.Ink)
+        }
     }
 }
 
-/** Judul bulan yang menempel: nama bulan dan jumlah catatan di bulan itu. */
+/** Judul bulan yang menempel: nama bulan, jumlah catatan, dan panah buka/tutup. */
 @Composable
-private fun JudulBulan(bulan: String, jumlah: Int) {
+private fun JudulBulan(bulan: String, jumlah: Int, terbuka: Boolean, onKlik: () -> Unit) {
+    val putar by animateFloatAsState(if (terbuka) 180f else 0f, label = "panahBulan")
     Row(
         Modifier
             .fillMaxWidth()
             .background(MtColor.Bg)
-            .padding(top = 8.dp, bottom = 4.dp)
+            .padding(vertical = 4.dp)
+            .ketukTekan(
+                RoundedCornerShape(MtRadius.Sm),
+                onClickLabel = if (terbuka) "Tutup $bulan" else "Buka $bulan",
+                skalaTekan = 0.98f,
+                onClick = onKlik
+            )
+            .padding(vertical = 8.dp)
             .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(bulan, style = judul(17), color = MtColor.Ink, modifier = Modifier.weight(1f))
         Text("$jumlah catatan", style = isi(13, 800), color = MtColor.InkMuted)
-    }
-}
-
-/** Penanda filter satu tanggal, dengan jalan pintas kembali ke semua tanggal. */
-@Composable
-private fun PenandaTanggal(tanggal: LocalDate, onHapus: () -> Unit) {
-    Row(
-        Modifier
-            .padding(top = 12.dp)
-            .fillMaxWidth()
-            .background(MtColor.SkyTint, RoundedCornerShape(MtRadius.Sm))
-            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Rounded.EditCalendar, null, tint = MtColor.SkyDeep, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Menampilkan", style = isi(11, 700), color = MtColor.SkyDeep)
-            Text(formatPanjang(tanggal), style = isi(13, 800), color = MtColor.SkyDeep)
-        }
-        Text(
-            "Semua tanggal",
-            style = isi(13, 800),
-            color = MtColor.Primary,
+        Spacer(Modifier.width(6.dp))
+        Icon(
+            Icons.Rounded.KeyboardArrowDown,
+            null,
+            tint = MtColor.InkMuted,
             modifier = Modifier
-                .ketukTekan(RoundedCornerShape(MtRadius.Xs), onClickLabel = "Tampilkan semua tanggal", onClick = onHapus)
-                .padding(horizontal = 10.dp, vertical = 12.dp)
+                .size(22.dp)
+                .graphicsLayer { rotationZ = putar }
         )
     }
 }

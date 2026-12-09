@@ -12,7 +12,7 @@ enum class Urutan(val label: String) {
 
 /** Dua cara melihat catatan di Riwayat: kartu per hari, atau jurnal semua cerita Bunda. */
 enum class ModeRiwayat(val label: String) {
-    HARI("Per hari"),
+    HARI("Catatan"),
     CERITA("Cerita")
 }
 

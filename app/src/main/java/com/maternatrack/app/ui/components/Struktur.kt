@@ -132,44 +132,6 @@ fun TombolBulatGaris(
     }
 }
 
-/**
- * Chip filter: terpilih pink penuh, lainnya putih bergaris. Satu baris chip dibuat sama lebar
- * lewat [modifier] `weight(1f)` sehingga tepi kiri dan kanannya sejajar dengan kartu.
- * [ikon] opsional di depan label, [ikonAkhir] opsional di belakang.
- */
-@Composable
-fun ChipFilter(
-    label: String,
-    dipilih: Boolean,
-    onKlik: () -> Unit,
-    modifier: Modifier = Modifier,
-    ikon: ImageVector? = null,
-    ikonAkhir: ImageVector? = null
-) {
-    val latar by animateColorAsState(if (dipilih) MtColor.Primary else MtColor.Surface, label = "latarChip")
-    val warnaIsi by animateColorAsState(if (dipilih) MtColor.Surface else MtColor.Ink, label = "isiChip")
-    Row(
-        modifier
-            .heightIn(min = 40.dp)
-            .ketukTekan(CircleShape, role = Role.Tab, skalaTekan = 0.94f, onClick = onKlik)
-            .background(latar, CircleShape)
-            .border(1.5.dp, if (dipilih) MtColor.Primary else MtColor.Line, CircleShape)
-            .padding(start = if (ikon != null) 12.dp else 10.dp, end = if (ikonAkhir != null) 10.dp else 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        if (ikon != null) {
-            Icon(ikon, null, tint = if (dipilih) MtColor.Surface else MtColor.Primary, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(label, style = isi(13, 800), color = warnaIsi, maxLines = 1)
-        if (ikonAkhir != null) {
-            Spacer(Modifier.width(4.dp))
-            Icon(ikonAkhir, null, tint = warnaIsi, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
 /** Kartu kosong bergambar dengan tombol aksi opsional. */
 @Composable
 fun KartuKosong(

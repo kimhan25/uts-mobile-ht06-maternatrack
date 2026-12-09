@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,14 +32,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,63 +57,65 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.ui.theme.MtColor
-import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 
+/** Tinggi bersama kontrol di atas daftar (segmen, kolom cari, penanda tanggal) agar sejajar dan seirama. */
+val TinggiKontrol = 44.dp
+
 /**
- * Tab bergaris bawah selebar layar: label di tengah tiap tab, garis tipis penuh dari tepi ke
- * tepi, dan garis pink tebal di bawah tab terpilih yang bergeser ke tab baru.
+ * Pemilih bersegmen ringan: lintasan lilac muda selebar kartu dengan penanda putih bergaris tipis
+ * yang bergeser ke pilihan baru. Satu kesatuan, jadi tepinya selalu sejajar dengan kartu di bawahnya.
  */
 @Composable
-fun TabGaris(
+fun PilihanSegmen(
     pilihan: List<String>,
     terpilih: Int,
     onPilih: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(TinggiKontrol)
+            .background(MtColor.Tint, CircleShape)
+            .padding(4.dp)
+    ) {
         val lebar = maxWidth / pilihan.size
         val geser by animateDpAsState(
             lebar * terpilih,
-            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-            label = "indikatorTab"
+            spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+            label = "penandaSegmen"
         )
-        Row(
+        Box(
             Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .selectableGroup()
-        ) {
+                .offset { IntOffset(geser.roundToPx(), 0) }
+                .width(lebar)
+                .fillMaxHeight()
+                .background(MtColor.Surface, CircleShape)
+                .border(1.dp, MtColor.Line, CircleShape)
+        )
+        Row(Modifier.fillMaxSize().selectableGroup()) {
             pilihan.forEachIndexed { i, label ->
                 val dipilih = i == terpilih
-                val warna by animateColorAsState(if (dipilih) MtColor.Ink else MtColor.InkMuted, label = "teksTab")
+                val warna by animateColorAsState(if (dipilih) MtColor.Ink else MtColor.InkMuted, label = "teksSegmen")
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(topStart = MtRadius.Sm, topEnd = MtRadius.Sm))
+                        .clip(CircleShape)
                         .selectable(selected = dipilih, role = Role.Tab, onClick = { onPilih(i) }),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, style = isi(15, 800), color = warna)
+                    Text(label, style = isi(13, 800), color = warna, maxLines = 1)
                 }
             }
         }
-        HorizontalDivider(Modifier.align(Alignment.BottomStart), thickness = 1.dp, color = MtColor.Line)
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .offset { IntOffset(geser.roundToPx(), 0) }
-                .width(lebar)
-                .height(3.dp)
-                .background(MtColor.Primary, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-        )
     }
 }
 
 /**
- * Kolom pencarian berbentuk pil: ikon kaca pembesar, petunjuk, dan tombol hapus saat terisi.
- * Garis berubah pink saat sedang diketik, sama seperti chip terpilih.
+ * Kolom pencarian berbentuk kapsul lilac, seirama dengan [PilihanSegmen]: ikon kaca pembesar,
+ * petunjuk, dan tombol hapus saat terisi. Garis pink tipis muncul saat sedang diketik.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -127,7 +128,7 @@ fun KolomCari(
     val fokus = LocalFocusManager.current
     val sumber = remember { MutableInteractionSource() }
     val sedangFokus by sumber.collectIsFocusedAsState()
-    val garis by animateColorAsState(if (sedangFokus) MtColor.Primary else MtColor.Line, label = "garisCari")
+    val garis by animateColorAsState(if (sedangFokus) MtColor.Primary else MtColor.Tint, label = "garisCari")
     // Keyboard ditutup (tombol back atau gestur) berarti selesai mengetik: lepaskan fokus
     val keyboardTerbuka = WindowInsets.isImeVisible
     LaunchedEffect(keyboardTerbuka) { if (!keyboardTerbuka && sedangFokus) fokus.clearFocus() }
@@ -147,9 +148,9 @@ fun KolomCari(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .background(MtColor.Surface, CircleShape)
-                    .border(1.5.dp, garis, CircleShape)
+                    .heightIn(min = TinggiKontrol)
+                    .background(MtColor.Tint, CircleShape)
+                    .border(1.dp, garis, CircleShape)
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

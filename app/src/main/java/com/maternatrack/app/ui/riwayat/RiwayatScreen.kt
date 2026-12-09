@@ -35,6 +35,11 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,14 +63,14 @@ import com.maternatrack.app.logic.formatBulanPanjang
 import com.maternatrack.app.logic.formatPanjang
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.AppBar
-import com.maternatrack.app.ui.components.ChipFilter
 import com.maternatrack.app.ui.components.DialogKalender
 import com.maternatrack.app.ui.components.JudulLayar
 import com.maternatrack.app.ui.components.KartuCerita
 import com.maternatrack.app.ui.components.KartuKosong
 import com.maternatrack.app.ui.components.KolomCari
 import com.maternatrack.app.ui.components.LayarUtama
-import com.maternatrack.app.ui.components.TabGaris
+import com.maternatrack.app.ui.components.PilihanSegmen
+import com.maternatrack.app.ui.components.TinggiKontrol
 import com.maternatrack.app.ui.components.RiwayatHariCard
 import com.maternatrack.app.ui.components.TombolIkonKecil
 import com.maternatrack.app.ui.components.ketukTekan
@@ -242,26 +247,23 @@ private fun KontrolCatatan(
     viewModel: RiwayatViewModel
 ) {
     Column {
+        // Mode dipilih lewat judul bagian: judul aktif hitam, judul lain abu
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Catatan Makan",
-                style = judul(20),
-                color = MtColor.Ink,
-                modifier = Modifier
+            Row(
+                Modifier
                     .weight(1f)
-                    .semantics { heading() }
-            )
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                for (m in ModeRiwayat.entries) {
+                    JudulTab(m.label, dipilih = m == s.pilihan.mode, onKlik = { viewModel.pilihMode(m) })
+                }
+            }
             TombolPil(Icons.Rounded.CalendarMonth, label = null, deskripsi = "Pilih tanggal", onKlik = onKalender)
             Spacer(Modifier.width(8.dp))
             TombolPil(Icons.Rounded.SwapVert, label = s.pilihan.urutan.label, deskripsi = "Ubah urutan", onKlik = viewModel::ubahUrutan)
         }
-        Spacer(Modifier.height(8.dp))
-        TabGaris(
-            pilihan = ModeRiwayat.entries.map { it.label },
-            terpilih = s.pilihan.mode.ordinal,
-            onPilih = { viewModel.pilihMode(ModeRiwayat.entries[it]) }
-        )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         // Chip status hanya berarti untuk kartu hari; mode Cerita menggantinya dengan pencarian
         AnimatedContent(
             targetState = s.pilihan.mode,
@@ -269,17 +271,11 @@ private fun KontrolCatatan(
             label = "kontrolMode"
         ) { mode ->
             when (mode) {
-                // Chip sama lebar agar tepi kiri dan kanannya sejajar dengan kartu dan tab
-                ModeRiwayat.HARI -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (f in FilterStatus.entries) {
-                        ChipFilter(
-                            f.label,
-                            dipilih = f == s.pilihan.filter,
-                            onKlik = { viewModel.pilihFilter(f) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+                ModeRiwayat.HARI -> PilihanSegmen(
+                    pilihan = FilterStatus.entries.map { it.label },
+                    terpilih = s.pilihan.filter.ordinal,
+                    onPilih = { viewModel.pilihFilter(FilterStatus.entries[it]) }
+                )
                 ModeRiwayat.CERITA -> KolomCari(kataCari, onCari, petunjuk = "Cari cerita, misal: tempe")
             }
         }
@@ -293,15 +289,19 @@ private fun KontrolCatatan(
     }
 }
 
-/** Baris lilac yang menyatakan daftar sedang dibatasi ke satu tanggal, dengan tombol hapus. */
+/**
+ * Kapsul lilac yang menyatakan daftar sedang dibatasi ke satu tanggal, dengan tombol hapus.
+ * Bentuk dan tingginya sama dengan [PilihanSegmen] dan kolom cari.
+ */
 @Composable
 private fun PenandaTanggal(tanggal: LocalDate, onHapus: () -> Unit) {
     Row(
         Modifier
-            .padding(top = 12.dp)
+            .padding(top = 8.dp)
             .fillMaxWidth()
-            .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
-            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .heightIn(min = TinggiKontrol)
+            .background(MtColor.Tint, CircleShape)
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Rounded.CalendarMonth, null, tint = MtColor.Primary, modifier = Modifier.size(18.dp))
@@ -353,6 +353,23 @@ private fun TombolPil(ikon: ImageVector, label: String?, deskripsi: String, onKl
             }
         }
     }
+}
+
+/** Judul bagian yang sekaligus tab: aktif berwarna Ink, lainnya abu. */
+@Composable
+private fun JudulTab(label: String, dipilih: Boolean, onKlik: () -> Unit) {
+    val warna by animateColorAsState(if (dipilih) MtColor.Ink else MtColor.InkMuted, label = "judulTab")
+    Text(
+        label,
+        style = judul(20),
+        color = warna,
+        modifier = Modifier
+            .clip(RoundedCornerShape(MtRadius.Sm))
+            .selectable(selected = dipilih, role = Role.Tab, onClick = onKlik)
+            // Tanpa padding samping agar tepi kiri teks sejajar dengan judul bulan dan kartu
+            .padding(vertical = 10.dp)
+            .semantics { heading() }
+    )
 }
 
 /** Judul bulan yang menempel: nama bulan, jumlah isi, dan panah buka/tutup. */

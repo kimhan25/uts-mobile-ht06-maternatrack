@@ -40,7 +40,7 @@ import com.maternatrack.app.logic.KategoriMateri
 import com.maternatrack.app.logic.Materi
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.components.AppBar
-import com.maternatrack.app.ui.components.ChipFilter
+import com.maternatrack.app.ui.components.PilihanSegmen
 import com.maternatrack.app.ui.components.JudulLayar
 import com.maternatrack.app.ui.components.LayarUtama
 import com.maternatrack.app.ui.components.kartu
@@ -66,23 +66,13 @@ fun EdukasiScreen(
             item(key = "unggulan") { KartuUnggulan(state.unggulan, onKlik = { onBukaMateri(state.unggulan.id) }) }
         }
         item(key = "kategori") {
-            // Chip sama lebar agar tepi kiri dan kanannya sejajar dengan kartu
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipFilter(
-                    "Semua",
-                    dipilih = state.kategori == null,
-                    onKlik = { viewModel.pilihKategori(null) },
-                    modifier = Modifier.weight(1f)
-                )
-                for (k in KategoriMateri.entries) {
-                    ChipFilter(
-                        k.label,
-                        dipilih = state.kategori == k,
-                        onKlik = { viewModel.pilihKategori(k) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            // Kontrol bersegmen yang sama dengan filter status Riwayat; indeks 0 = Semua
+            val kategori = KategoriMateri.entries
+            PilihanSegmen(
+                pilihan = listOf("Semua") + kategori.map { it.label },
+                terpilih = state.kategori?.let { kategori.indexOf(it) + 1 } ?: 0,
+                onPilih = { i -> viewModel.pilihKategori(if (i == 0) null else kategori[i - 1]) }
+            )
         }
         items(state.daftar, key = { "materi_${it.id}" }) { materi ->
             KartuMateri(materi, onKlik = { onBukaMateri(materi.id) }, modifier = Modifier.animateItem())

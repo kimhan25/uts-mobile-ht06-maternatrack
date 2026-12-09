@@ -1,18 +1,18 @@
 # Presentasi MaternaTrack (UAS)
 
-Durasi disesuaikan dengan ketentuan dosen. Kedua anggota menyiapkan semua bagian karena defense bersifat individual.
+Slide presentasi (31 slide) disertakan di berkas pengumpulan. Durasi disesuaikan dengan ketentuan dosen.
 
 ## 1. Pembuka (1 menit)
 
 - Studi kasus 6, HT-06: MaternaTrack, edukasi gizi ibu hamil.
-- Dari UTS ke UAS: satu layar in-memory → enam tujuan Navigation Compose, Room, CRUD lengkap, filter, rekap.
+- Dari UTS ke UAS: satu layar in-memory → empat tujuan NavHost (enam layar) dengan Navigation Compose, Room, CRUD lengkap, filter, rekap.
 - Batas keselamatan: data bawaan adalah data simulasi, bukan alat diagnosis, tidak menentukan dosis.
 
 ## 2. Evaluasi dan perancangan (2 menit)
 
 - Kekurangan prototipe UTS dan penyelesaiannya: `docs/uas/evaluasi-uts.md`.
 - Alur navigasi dan rancangan tabel `maternal_nutrition_record`: `docs/uas/perancangan.md`.
-- Desain Riwayat dan Edukasi dari `docs/design/maternatrack.pen`.
+- Wireframe delapan tampilan dan diagram use case, class, sitemap.
 
 ## 3. Demo (5 menit)
 
@@ -50,18 +50,3 @@ Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (
 
 - Semua 16 skenario minimum dan 20 skenario tambahan lulus; 47 defect ditemukan dan diperbaiki.
 - Batasan: arahan suplemen berlaku untuk semua hari, catatan baru dibatasi 7 hari terakhir.
-
-## Persiapan live modification
-
-| Permintaan | Yang diubah |
-|---|---|
-| Batas porsi menjadi 1–3 | `PORSI_MAKS` di `logic/Validasi.kt` |
-| Batas catatan baru menjadi 14 hari | `HARI_MUNDUR_MAKS = 13L` di `logic/Validasi.kt` |
-| Tambah filter "Hampir lengkap" | Konstanta baru di `FilterStatus` (`logic/Rekap.kt`), chip muncul otomatis |
-| Tambah kolom baru di tabel | Field di `MaternalNutritionRecordEntity`, naikkan `version` di `MaternaTrackDatabase` + migrasi, pemetaan di `data/Pemetaan.kt` |
-| Urutkan riwayat dari tanggal terlama | `ORDER BY tanggal ASC` di `observeByRentang` dan urutan di `ringkasHarian` |
-| Durasi toast hapus | `delay(...)` di `MaternaTrackApp.kt` |
-| Panjang data simulasi menjadi 30 hari | `HARI_SIMULASI` di `logic/DataSimulasi.kt` (berlaku untuk pemasangan baru) |
-| Rekap Dashboard menjadi 14 hari | Parameter `panjang` pada `rekapCatatan` di `BerandaViewModel` |
-| Tambah materi edukasi | Item baru di `DAFTAR_MATERI` (`logic/MateriEdukasi.kt`) |
-| Ganti warna utama | `MtColor.Primary` di `ui/theme/Color.kt` |

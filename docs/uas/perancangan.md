@@ -1,6 +1,6 @@
 # Perancangan UAS (Tahap 2)
 
-Desain visual mengikuti file pen.dev [`docs/design/maternatrack.pen`](../design/maternatrack.pen): layar `Riwayat (UAS)` dan `Edukasi (UAS)` ([wireframe riwayat](../wireframe/uas-riwayat.png), [wireframe edukasi](../wireframe/uas-edukasi.png)). Layar Form dan Detail disusun dari komponen yang sama dengan Beranda UTS (kartu isi piring, strip tanggal, kartu waktu makan, cincin persentase).
+Wireframe delapan tampilan dibuat di pen.dev dan diekspor ke SVG. Wireframe serta diagram use case, class, dan sitemap disertakan di berkas pengumpulan, terpisah dari repository kode.
 
 ## Struktur layar
 

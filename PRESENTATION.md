@@ -6,7 +6,7 @@ Durasi disesuaikan dengan ketentuan dosen. Kedua anggota menyiapkan semua bagian
 
 - Studi kasus 6, HT-06: MaternaTrack, edukasi gizi ibu hamil.
 - Dari UTS ke UAS: satu layar in-memory → enam tujuan Navigation Compose, Room, CRUD lengkap, filter, rekap.
-- Batas keselamatan: data simulasi, bukan alat diagnosis, tidak menentukan dosis.
+- Batas keselamatan: data bawaan adalah data simulasi, bukan alat diagnosis, tidak menentukan dosis.
 
 ## 2. Evaluasi dan perancangan (2 menit)
 
@@ -18,13 +18,15 @@ Durasi disesuaikan dengan ketentuan dosen. Kedua anggota menyiapkan semua bagian
 
 Urutan mengikuti `docs/uas/test-cases.md`:
 
-1. Buka aplikasi dengan database kosong: Dashboard dan empty state Riwayat (uji 1, 2).
+Siapkan dua perangkat/emulator: satu dipasang dengan `-PisiDataSimulasi=false` (database kosong), satu dipasang biasa (data simulasi 90 hari).
+
+1. Database kosong: Dashboard dan empty state Riwayat (uji 1, 2).
 2. Catat Sarapan: Simpan kosong → pesan kesalahan; porsi "a", "-1", "9" ditolak (uji 4, 6, 7, 8).
 3. Isi valid lalu simpan: toast, Dashboard dan rekap berubah (uji 5).
-4. Profil → Hapus semua → Isi data simulasi (uji 22).
-5. Dashboard: 17 catatan, 34/42 komponen, 81%, paling sering terlewat Lauk nabati → ketuk ke materinya (uji 15, 23).
-6. Riwayat: grafik mingguan, chip Lengkap, ketuk batang 29 Nov (uji 3, 14).
-7. Ketuk Siang → Detail → Ubah → tambah Lauk hewani → Simpan Perubahan (uji 9, 10, 11).
+4. Pindah ke perangkat berdata simulasi. Dashboard: Rekap 7 Hari 83%, 35/42 komponen, grid komponen × tanggal, paling sering terlewat Lauk nabati → Baca materi (uji 15, 23).
+5. "Lihat 23 catatan" → Riwayat: grafik mingguan, chip Lengkap, ketuk batang 29 (uji 3, 14).
+6. Ketuk judul rentang → kalender → 14 Oktober; lalu "Lihat minggu sebelumnya" di akhir daftar (uji 20, 22).
+7. Lihat detail 29 Nov → Siang → Detail → Ubah → tambah Buah → Simpan Perubahan (uji 9, 10, 11, 21).
 8. Hapus → Batal, lalu Hapus → Hapus, lalu Urungkan (uji 12, 13, 17).
 9. Tutup paksa aplikasi dan buka lagi: data tetap ada (uji 16).
 
@@ -34,18 +36,18 @@ Urutan mengikuti `docs/uas/test-cases.md`:
 |---|---|---|
 | Entity | `data/MaternalNutritionRecordEntity.kt` | `@Entity`, `@PrimaryKey(autoGenerate)`, `@ColumnInfo`, indeks tanggal |
 | DAO | `data/MaternalNutritionDao.kt` | `@Insert`, `@Update`, `@Delete`, `@Query` read all / by id / rentang, `Flow` |
-| Database | `data/MaternaTrackDatabase.kt`, `data/Converters.kt` | `@Database`, `@TypeConverters` (LocalDate ↔ epoch day) |
+| Database | `data/MaternaTrackDatabase.kt`, `data/Converters.kt` | `@Database`, `@TypeConverters` (LocalDate ↔ epoch day), seed data simulasi di `RoomDatabase.Callback.onCreate` |
 | Repository | `data/CatatanRepository.kt`, `data/Pemetaan.kt` | Pemetaan Entity ↔ model, urutan waktu makan |
 | Navigasi | `ui/navigasi/Rute.kt`, `ui/MaternaTrackApp.kt` | Rute `@Serializable`, `NavHost`, `composable<Rute.Detail>`, `toRoute()`, perpindahan tab |
 | ViewModel | `ui/form/FormViewModel.kt` | Mode tambah/ubah dari argumen rute, pemuatan data lama, `simpan()` |
-| Filter | `ui/riwayat/RiwayatViewModel.kt`, `logic/Rekap.kt` | `flatMapLatest` + query `BETWEEN`, `FilterStatus.cocok` |
-| Rekap | `logic/Rekap.kt` | `rekapCatatan`, `komponenTerlewat`, `rekapMingguan` |
+| Filter | `ui/riwayat/RiwayatViewModel.kt`, `logic/Rekap.kt` | `flatMapLatest` + query `BETWEEN`, `FilterStatus.cocok`, `lompatKeTanggal` dari kalender |
+| Rekap | `logic/Rekap.kt`, `ui/beranda/BerandaScreen.kt` | `rekapCatatan` (7 hari, grid `BarisKomponen`), `komponenTerlewat`, `rekapMingguan` |
 | Hapus + konfirmasi | `ui/detail/DetailScreen.kt`, `ui/AppViewModel.kt` | `DialogKonfirmasi`, hapus di ViewModel aplikasi, Urungkan |
-| Test | `app/src/test/`, `app/src/androidTest/` | 51 unit test, DAO test dengan database in-memory, alur CRUD UI |
+| Test | `app/src/test/`, `app/src/androidTest/` | 54 unit test, DAO test dengan database in-memory, test seed, alur CRUD UI |
 
 ## 5. Penutup (1 menit)
 
-- Semua 16 skenario minimum dan 11 skenario tambahan lulus; 6 defect ditemukan dan diperbaiki.
+- Semua 16 skenario minimum dan 13 skenario tambahan lulus; 14 defect ditemukan dan diperbaiki.
 - Batasan: arahan suplemen berlaku untuk semua hari, catatan baru dibatasi 7 hari terakhir.
 
 ## Persiapan live modification
@@ -58,5 +60,7 @@ Urutan mengikuti `docs/uas/test-cases.md`:
 | Tambah kolom baru di tabel | Field di `MaternalNutritionRecordEntity`, naikkan `version` di `MaternaTrackDatabase` + migrasi, pemetaan di `data/Pemetaan.kt` |
 | Urutkan riwayat dari tanggal terlama | `ORDER BY tanggal ASC` di `observeByRentang` dan urutan di `ringkasHarian` |
 | Durasi toast hapus | `delay(...)` di `MaternaTrackApp.kt` |
+| Panjang data simulasi menjadi 30 hari | `HARI_SIMULASI` di `logic/DataSimulasi.kt` (berlaku untuk pemasangan baru) |
+| Rekap Dashboard menjadi 14 hari | Parameter `panjang` pada `rekapCatatan` di `BerandaViewModel` |
 | Tambah materi edukasi | Item baru di `DAFTAR_MATERI` (`logic/MateriEdukasi.kt`) |
 | Ganti warna utama | `MtColor.Primary` di `ui/theme/Color.kt` |

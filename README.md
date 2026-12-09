@@ -3,7 +3,7 @@
 **Studi kasus 6 | HT-06 — Edukasi gizi ibu hamil**
 Proyek UAS Pemrograman Bergerak, Program Studi Sistem Informasi, Universitas Ma Chung.
 
-MaternaTrack adalah aplikasi Android untuk mencatat checklist edukatif keragaman isi piring (Isi Piringku) dan suplemen selama kehamilan. Versi UAS dikembangkan dari prototipe UTS (tag `v1.0-uts`) menjadi aplikasi beberapa layar dengan Navigation Compose, penyimpanan lokal Room, dan CRUD lengkap. Aplikasi berjalan tanpa internet dan memakai data simulasi.
+MaternaTrack adalah aplikasi Android untuk mencatat checklist edukatif keragaman isi piring (Isi Piringku) dan suplemen selama kehamilan. Versi UAS dikembangkan dari prototipe UTS (tag `v1.0-uts`) menjadi aplikasi beberapa layar dengan Navigation Compose, penyimpanan lokal Room, dan CRUD lengkap. Aplikasi berjalan tanpa internet. Pemasangan baru langsung berisi data simulasi 90 hari (bukan data pasien nyata) agar riwayat dan rekap bisa dicoba.
 
 <p>
   <img src="docs/uas/screenshots/09-dashboard-terisi.png" width="200">
@@ -26,13 +26,14 @@ Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, say
 
 | Layar | Isi |
 |---|---|
-| **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok), tombol "Catat …" yang memilih waktu makan berikutnya, **Rekap Catatan** dari database: jumlah catatan, komponen tercatat, persentase checklist, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya) |
-| **Riwayat** (daftar) | Rekap mingguan: grafik batang 7 hari, rata-rata isi, hari tercatat, hari lengkap, pesan mingguan. **Filter tanggal** (panah minggu + ketuk batang untuk satu tanggal) dan **filter status** (Semua, Lengkap, Belum lengkap). `LazyColumn` kartu per hari, empty state, ketuk waktu makan untuk Detail, "Lihat detail" untuk rincian hari |
+| **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok), tombol "Catat …" yang memilih waktu makan berikutnya, **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
+| **Riwayat** (daftar) | Grafik batang kelengkapan 7 hari dan pesan mingguan. **Filter tanggal**: panah minggu, ketuk batang untuk satu tanggal, atau pilih tanggal mana pun dari kalender. **Filter status**: Semua, Lengkap, Belum lengkap. Jumlah catatan yang tampil, `LazyColumn` kartu per hari, tombol "Lihat minggu sebelumnya" di akhir daftar, empty state, ketuk waktu makan untuk Detail, "Lihat detail" untuk rincian hari |
 | **Form tambah/ubah** | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita. Validasi dengan pesan di bawah field. Mode ubah memuat data lama. Batal meminta konfirmasi jika ada perubahan |
 | **Detail** | Seluruh informasi satu catatan, kelengkapan hari itu, waktu dicatat/diubah, tombol Ubah dan Hapus (dialog konfirmasi) |
 | **Edukasi** | Materi unggulan yang menyesuaikan komponen paling sering terlewat, filter kategori, 7 materi singkat |
-| Profil Bunda | Arahan suplemen dari nakes (tersimpan), isi data simulasi, hapus semua catatan (dengan konfirmasi) |
+| Profil Bunda | Arahan suplemen dari nakes (tersimpan) dan informasi aplikasi |
 | Umpan balik | Toast "Sarapan tercatat" / "Makan siang diperbarui" / "Makan siang dihapus" + Urungkan, pop-up "Hebat, Bunda!" saat hari ini lengkap |
+| Navbar | Tiga tab dan logo Profil; kapsul penanda tab aktif bergeser ke tab tujuan, navbar bersembunyi saat menggulir ke bawah |
 
 ## Teknologi dan arsitektur
 
@@ -79,10 +80,12 @@ Entity `MaternalNutritionRecordEntity`, tabel `maternal_nutrition_record`:
 
 DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `update`, `delete`, ditambah `observeByRentang` (filter tanggal), `getByTanggal`, `observeCount`, `observeTanggalPertama`, `deleteAll`.
 
+**Data simulasi (seed).** `RoomDatabase.Callback.onCreate` mengisi sekitar 270 catatan dari 90 hari terakhir (`logic/DataSimulasi.kt`) tepat saat file database pertama kali dibuat. Isinya menu sehari-hari yang realistis: ada hari terlewat, camilan tidak selalu dicatat, buah paling sering kurang, dan hari ini baru berisi sarapan. Database yang sudah ada tidak pernah ditimpa. Untuk memulai dari database kosong: `./gradlew installDebug -PisiDataSimulasi=false` (setelah aplikasi lama dihapus).
+
 ## Logika ringkasan
 
 - **Kelengkapan harian** (`ringkasanHari`): gabungan kelompok dari semua waktu makan di tanggal itu + suplemen (jika ada arahan nakes). Persentase = terpenuhi × 100 / komponen (6, atau 5 tanpa arahan suplemen).
-- **Rekap Dashboard** (`rekapCatatan`): jumlah catatan; komponen tercatat = jumlah komponen terpenuhi tiap hari; persentase checklist = komponen tercatat / (komponen × jumlah hari); komponen paling sering terlewat = komponen yang belum terpenuhi di hari terbanyak.
+- **Rekap Dashboard** (`rekapCatatan`, 7 hari terakhir): jumlah catatan; komponen tercatat = jumlah komponen terpenuhi tiap hari yang punya catatan; persentase checklist = komponen tercatat / (komponen × jumlah hari tercatat); grid per komponen per tanggal (tercatat, belum, atau hari tanpa catatan); komponen paling sering terlewat = komponen yang belum terpenuhi di hari terbanyak. Materi unggulan di Edukasi memakai komponen yang sama.
 - **Rekap mingguan** (`rekapMingguan`): persen per hari, rata-rata hari tercatat, jumlah hari lengkap, pesan komponen terbanyak dan tersedikit (suplemen tidak pernah disarankan "ditambah").
 
 ## Validasi
@@ -101,19 +104,20 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 
 1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai.
 2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas.
-3. Untuk demo, buka Profil Bunda (logo di navbar) → **Isi data simulasi**.
+3. Pemasangan baru sudah berisi data simulasi 90 hari, jadi Dashboard, Riwayat, dan kalender langsung bisa dicoba. Jika aplikasi versi lama pernah terpasang, hapus dulu agar database dibuat ulang.
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk
-./gradlew testDebugUnitTest            # 51 unit test
-./gradlew connectedDebugAndroidTest    # 8 instrumented test (mengosongkan database aplikasi di perangkat)
-./gradlew installDebug                 # pasang build debug
+./gradlew testDebugUnitTest            # 54 unit test
+./gradlew connectedDebugAndroidTest    # 11 instrumented test (mengosongkan database aplikasi di perangkat)
+./gradlew installDebug                 # pasang build debug (berisi data simulasi)
+./gradlew installDebug -PisiDataSimulasi=false   # pasang tanpa data simulasi (database kosong)
 ```
 
 ## Hasil uji
 
-- 16 skenario pengujian minimum + 11 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
-- 51 unit test dan 8 instrumented test (7 DAO Room, 1 alur CRUD end-to-end): semua **lulus**.
+- 16 skenario pengujian minimum + 13 skenario tambahan: semua **lulus**, beserta defect yang diperbaiki. Rincian di [`docs/uas/test-cases.md`](docs/uas/test-cases.md).
+- 54 unit test dan 11 instrumented test (7 DAO Room, 3 seed data simulasi, 1 alur CRUD end-to-end): semua **lulus**.
 
 ## Screenshot
 
@@ -123,8 +127,10 @@ DAO: `insert`, `observeAll` (read all), `getById`/`observeById` (read by ID), `u
 | Dashboard kosong | Empty state daftar | Form tambah |
 | ![Validasi](docs/uas/screenshots/04-validasi-kosong.png) | ![Porsi huruf](docs/uas/screenshots/05-porsi-huruf.png) | ![Tersimpan](docs/uas/screenshots/06-toast-tersimpan.png) |
 | Validasi input kosong | Porsi berisi huruf | Data tersimpan |
-| ![Dashboard](docs/uas/screenshots/09-dashboard-terisi.png) | ![Riwayat](docs/uas/screenshots/10-riwayat.png) | ![Filter](docs/uas/screenshots/12-filter-tanggal.png) |
-| Dashboard dengan rekap | Riwayat mingguan | Filter tanggal |
+| ![Dashboard](docs/uas/screenshots/09-dashboard-terisi.png) | ![Rekap](docs/uas/screenshots/25-rekap-7-hari.png) | ![Riwayat](docs/uas/screenshots/10-riwayat.png) |
+| Dashboard | Rekap 7 hari | Riwayat mingguan |
+| ![Filter](docs/uas/screenshots/12-filter-tanggal.png) | ![Kalender](docs/uas/screenshots/08-kalender.png) | ![Minggu sebelumnya](docs/uas/screenshots/27-minggu-sebelumnya.png) |
+| Filter satu tanggal | Pilih tanggal dari kalender | Minggu sebelumnya |
 | ![Detail](docs/uas/screenshots/14-detail.png) | ![Form ubah](docs/uas/screenshots/15-form-ubah.png) | ![Dialog hapus](docs/uas/screenshots/18-dialog-hapus.png) |
 | Detail | Form ubah memuat data lama | Konfirmasi hapus |
 | ![Dihapus](docs/uas/screenshots/19-toast-dihapus.png) | ![Edukasi](docs/uas/screenshots/20-edukasi.png) | ![Materi](docs/uas/screenshots/21-materi.png) |
@@ -137,7 +143,6 @@ Semua screenshot ada di [`docs/uas/screenshots/`](docs/uas/screenshots).
 - Aplikasi bersifat edukatif: tidak menghitung kebutuhan energi klinis, tidak menentukan dosis suplemen, dan tidak mendiagnosis risiko kehamilan.
 - Pengaturan arahan suplemen berlaku untuk semua hari, termasuk hari sebelumnya.
 - Catatan baru hanya untuk 7 hari terakhir (catatan lama tetap bisa diubah isinya).
-- Nama hari dan bulan di dalam dialog kalender mengikuti bahasa perangkat.
 
 ## Dokumen lain
 
@@ -150,4 +155,4 @@ Semua screenshot ada di [`docs/uas/screenshots/`](docs/uas/screenshots).
 - Desain: [`docs/design/maternatrack.pen`](docs/design/maternatrack.pen), wireframe di [`docs/wireframe/`](docs/wireframe)
 - Dokumen UTS: [`docs/test-cases.md`](docs/test-cases.md), [`docs/screenshots/`](docs/screenshots)
 
-> Batas keselamatan dan etika: aplikasi memakai data simulasi dan tidak menggantikan tenaga kesehatan.
+> Batas keselamatan dan etika: data bawaan adalah data simulasi, bukan data pasien nyata, dan aplikasi tidak menggantikan tenaga kesehatan.

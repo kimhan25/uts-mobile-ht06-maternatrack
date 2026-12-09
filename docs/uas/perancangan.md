@@ -6,14 +6,14 @@ Desain visual mengikuti file pen.dev [`docs/design/maternatrack.pen`](../design/
 
 | No | Layar | Rute | Komponen |
 |---|---|---|---|
-| 1 | Dashboard edukasi maternal | `Rute.Beranda` | Nama dan deskripsi aplikasi, sapaan, Piring hari ini, tombol "Catat …", Rekap Catatan (jumlah catatan, komponen tercatat, persentase checklist, komponen paling sering terlewat), kartu Tahukah Bunda, tautan ke Riwayat dan Edukasi |
-| 2 | Daftar checklist harian | `Rute.Riwayat` | Kartu mingguan (navigasi minggu, grafik batang, 3 petak rekap, pesan mingguan), chip filter status, `LazyColumn` kartu per hari, empty state, akses ke Detail dan rincian hari |
+| 1 | Dashboard edukasi maternal | `Rute.Beranda` | Nama dan deskripsi aplikasi, sapaan, Piring hari ini, tombol "Catat …", Rekap 7 Hari (cincin persentase checklist, jumlah komponen tercatat, grid komponen × tanggal, komponen paling sering terlewat, tautan "Lihat N catatan"), kartu Tahukah Bunda, tautan ke Edukasi |
+| 2 | Daftar checklist harian | `Rute.Riwayat` | Kartu mingguan (navigasi minggu, judul rentang yang membuka kalender, grafik batang, pesan mingguan), jumlah catatan, chip filter status, `LazyColumn` kartu per hari, tombol "Lihat minggu sebelumnya", empty state, akses ke Detail dan rincian hari |
 | 3 | Form tambah/ubah | `Rute.Form(id)` | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita; validasi dan pesan kesalahan; tombol Batal dan Simpan; memuat data lama saat ubah |
 | 4 | Detail checklist | `Rute.Detail(id)` | Waktu makan, tanggal, 5 kelompok + porsi, status suplemen, cerita, kelengkapan hari itu, waktu dicatat/diubah; tombol Ubah dan Hapus (dialog konfirmasi) |
 | 5 | Edukasi | `Rute.Edukasi` | Materi unggulan, filter kategori, daftar materi |
 | 6 | Materi | `Rute.Materi(id)` | Isi satu materi dan batas keselamatan |
 
-Lembar bawah (bukan rute): **Profil Bunda** (arahan suplemen, data simulasi, hapus semua) dan **Rincian hari** (total porsi per kelompok, kartu per waktu makan).
+Lembar bawah dan dialog (bukan rute): **Profil Bunda** (arahan suplemen, info aplikasi), **Rincian hari** (total porsi per kelompok, kartu per waktu makan), dan **Kalender** (`DialogKalender`, dipakai bersama oleh form dan Riwayat, selalu berbahasa Indonesia).
 
 ## Alur navigasi
 
@@ -25,11 +25,13 @@ flowchart LR
         E[Edukasi]
     end
     B -- Catat ... --> F[Form tambah]
-    B -- Lihat riwayat --> R
+    B -- Lihat N catatan --> R
     B -- Paling sering terlewat --> M[Materi]
     B -- Lihat materi --> E
     R -- ketuk waktu makan --> D[Detail]
     R -- Lihat detail --> S((Rincian hari))
+    R -- judul rentang --> K((Kalender))
+    K -- Tampilkan --> R
     S -- ketuk waktu makan --> D
     R -- empty state --> F
     D -- Ubah Catatan --> FU[Form ubah]
@@ -42,6 +44,7 @@ flowchart LR
 
 - Tab berpindah dengan `popUpTo(startDestination) { saveState = true }`, `launchSingleTop`, dan `restoreState`, sehingga posisi gulir dan filter Riwayat tetap saat pindah tab, dan tombol back dari tab mana pun kembali ke Dashboard.
 - Form, Detail, dan Materi masuk dengan animasi geser; navbar disembunyikan di layar-layar ini.
+- Kapsul penanda tab aktif bergeser ke tab tujuan dengan dua pegas: tepi depan lebih cepat dari tepi belakang, sehingga kapsul sedikit memanjang lalu kembali. Navbar bersembunyi saat menggulir ke bawah dan selalu tampil di puncak daftar.
 - Hasil simpan dikirim kembali ke `MaternaTrackApp` untuk menampilkan toast atau pop-up hari lengkap; hapus dijalankan oleh `AppViewModel` supaya tidak ikut batal saat layar Detail ditutup.
 
 ## Rancangan database
@@ -71,14 +74,18 @@ Database `maternatrack.db`, versi 1, skema diekspor ke [`app/schemas`](../../app
 
 | Fungsi | Operasi | Dipakai untuk |
 |---|---|---|
-| `insert`, `insertAll` | Create | Simpan catatan baru, urungkan hapus, data simulasi |
+| `insert` | Create | Simpan catatan baru, urungkan hapus |
 | `observeAll(): Flow` | Read all | Dashboard, Edukasi, penanda form |
 | `getById`, `observeById(): Flow` | Read by ID | Form ubah, Detail |
 | `getByTanggal` | Read | Validasi waktu makan ganda, persentase setelah simpan |
 | `observeByRentang(awal, akhir): Flow` | Read (filter tanggal) | Riwayat per minggu, rincian hari |
-| `observeTanggalPertama`, `observeCount` | Read | Batas navigasi minggu, jumlah catatan di Profil |
+| `observeTanggalPertama` | Read | Batas navigasi minggu dan batas awal kalender Riwayat |
+| `observeCount` | Read | Instrumented test (jumlah baris) |
 | `update` | Update | Form ubah |
-| `delete`, `deleteAll` | Delete | Hapus di Detail, hapus semua di Profil |
+| `delete` | Delete | Hapus di Detail |
+| `deleteAll` | Delete | Instrumented test (mulai dari tabel kosong) |
+
+**Data simulasi (seed).** `MaternaTrackDatabase.buat()` memasang `RoomDatabase.Callback`. Di `onCreate`, yang hanya berjalan sekali saat file database dibuat, callback memasukkan sekitar 270 baris dari `dataSimulasi()` (90 hari terakhir, menu sehari-hari dengan benih acak tetap) di dalam transaksi pembuatan tabel. Database yang sudah berisi data pengguna tidak pernah disentuh. Seed bisa dimatikan lewat properti Gradle `-PisiDataSimulasi=false` (`BuildConfig.ISI_DATA_SIMULASI`).
 
 Pengaturan "arahan suplemen" hanya satu nilai, jadi disimpan di SharedPreferences (`PengaturanRepository`), bukan tabel.
 

@@ -1,51 +1,59 @@
 # Test Case MaternaTrack (UAS)
 
-Lingkungan uji: emulator Pixel (AVD MaternaPixel), Android 16 (API 36), build debug dan release. Tanggal perangkat: Kamis, 3 Desember 2026. Data uji memakai tombol **Isi data simulasi** di Profil Bunda (17 catatan, 7 hari terakhir).
+Lingkungan uji: emulator Pixel (AVD MaternaPixel), Android 16 (API 36), build debug dan release. Tanggal perangkat: Kamis, 3 Desember 2026.
+
+Data uji:
+
+- **Database kosong** (uji 1, 2, 4–8): `./gradlew installDebug -PisiDataSimulasi=false` pada perangkat tanpa aplikasi terpasang.
+- **Data simulasi** (uji lainnya): pemasangan biasa. Saat database dibuat, aplikasi mengisi 270 catatan dari 90 hari terakhir (83 hari bercatatan). Minggu 27 Nov – 3 Des berisi 23 catatan, dan hari ini baru berisi sarapan.
 
 ## Pengujian minimum (sesuai ketentuan UAS)
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil aktual | Status | Bukti |
 |---|---|---|---|---|---|---|
-| 1 | Aplikasi pertama dibuka | Pasang aplikasi, buka | Dashboard tampil tanpa crash | Dashboard tampil: nama, deskripsi, Piring hari ini 0%, tombol "Catat Sarapan", Rekap Catatan 0 catatan | Lulus | [01](screenshots/01-dashboard-kosong.png) |
-| 2 | Database kosong | Buka tab Riwayat saat belum ada catatan | Empty state ditampilkan | Kartu "Belum ada catatan makan" dengan tombol "Catat makan pertama"; Rekap di Dashboard menulis "Rekap muncul setelah Bunda menyimpan catatan makan pertama." | Lulus | [02](screenshots/02-riwayat-kosong.png), [01](screenshots/01-dashboard-kosong.png) |
-| 3 | Membuka daftar | Isi data simulasi, buka tab Riwayat | Daftar tampil | Kartu mingguan (grafik 7 batang) dan `LazyColumn` kartu per hari, terbaru di atas, tiap baris waktu makan bisa diketuk | Lulus | [10](screenshots/10-riwayat.png) |
+| 1 | Aplikasi pertama dibuka | Pasang aplikasi, buka | Dashboard tampil tanpa crash | Dashboard tampil: nama dan deskripsi aplikasi, Piring hari ini 0%, tombol "Catat Sarapan", Rekap 7 Hari "Belum ada catatan" | Lulus | [01](screenshots/01-dashboard-kosong.png) |
+| 2 | Database kosong | Buka tab Riwayat saat belum ada catatan | Empty state ditampilkan | Kartu "Belum ada catatan makan" dengan tombol "Catat makan pertama"; Rekap di Dashboard menulis "Rekap kelengkapan 7 hari muncul setelah Bunda mencatat makan." | Lulus | [02](screenshots/02-riwayat-kosong.png), [01](screenshots/01-dashboard-kosong.png) |
+| 3 | Membuka daftar | Pasang dengan data simulasi, Dashboard → "Lihat 23 catatan" | Daftar tampil | Riwayat "27 Nov – 3 Des 2026, Minggu ini": grafik 7 batang, "23 catatan", `LazyColumn` kartu per hari (terbaru di atas), tiap baris waktu makan bisa diketuk | Lulus | [10](screenshots/10-riwayat.png) |
 | 4 | Membuka form tambah | Ketuk "Catat Sarapan" di Dashboard | Komponen form tampil | Layar Catat Makan: strip tanggal, waktu makan (Sarapan otomatis terpilih), 5 kelompok + suplemen, cerita, tombol Batal dan Simpan Catatan | Lulus | [03](screenshots/03-form-tambah.png) |
-| 5 | Menyimpan input valid | Sarapan: Pokok 1, Hewani 1, Buah 1, centang Suplemen, Simpan | Data tersimpan | Kembali ke Dashboard, toast "Sarapan tercatat" 67%, Piring hari ini 4 dari 6, Rekap 1 catatan 4/6 | Lulus | [06](screenshots/06-toast-tersimpan.png) |
+| 5 | Menyimpan input valid | Sarapan: Pokok 1, Hewani 1, Buah 1, centang Suplemen, Simpan | Data tersimpan | Kembali ke Dashboard, toast "Sarapan tercatat, Untuk hari ini" 67%, Piring hari ini 4 dari 6, Rekap 7 Hari "Lihat 1 catatan", 4 dari 6 komponen, 67% | Lulus | [06](screenshots/06-toast-tersimpan.png) |
 | 6 | Input wajib kosong | Di form tambah langsung tekan Simpan Catatan | Pesan kesalahan tampil | Layar menggulir ke Isi piring, muncul "Pilih minimal satu isi piring", field bergetar, data tidak tersimpan | Lulus | [04](screenshots/04-validasi-kosong.png) |
 | 7 | Input angka berisi huruf | Tambah Makanan pokok, ganti porsi menjadi "a", Simpan | Data ditolak tanpa crash | Muncul "Porsi harus berupa angka" di bawah kartu Makanan pokok, aplikasi tetap berjalan | Lulus | [05](screenshots/05-porsi-huruf.png) |
-| 8 | Nilai negatif/tidak wajar | Ketik porsi "-1", Simpan; lalu "0"; lalu "9"; tanggal di masa depan | Data ditolak sesuai konteks | "-1": "Porsi tidak boleh negatif"; "0" dan "9": "Porsi 1 sampai 5"; data tidak tersimpan. Tanggal setelah hari ini tidak bisa dipilih di kalender dan ditolak validasi (unit test `tanggalMasaDepanDitolak`) | Lulus | [23](screenshots/23-porsi-luar-batas.png) |
-| 9 | Membuka detail | Riwayat → ketuk baris Siang, Minggu 29 Nov | Data yang benar tampil | Detail Catatan: Makan siang, Minggu 29 Nov, Pokok 1, Nabati 2, Sayur 1, Hewani/Buah "Tidak dicatat", Suplemen "Belum", kelengkapan hari itu 67% | Lulus | [14](screenshots/14-detail.png) |
-| 10 | Membuka form ubah | Detail → Ubah Catatan | Data lama dimuat | Form "Ubah Catatan": tanggal 29 Nov terpilih dengan penanda "Mencatat untuk Minggu, 29 November", Siang terpilih, porsi Pokok 1, Nabati 2, Sayur 1 terisi | Lulus | [15](screenshots/15-form-ubah.png) |
-| 11 | Menyimpan perubahan | Tambah Lauk hewani, Simpan Perubahan | Data diperbarui | Kembali ke Detail, toast "Makan siang diperbarui", Lauk hewani menjadi 1 porsi, muncul "Terakhir diubah …" | Lulus | [17](screenshots/17-toast-diperbarui.png) |
+| 8 | Nilai negatif/tidak wajar | Ketik porsi "-1", Simpan; lalu "0"; lalu "9"; tanggal di masa depan | Data ditolak sesuai konteks | "-1": "Porsi tidak boleh negatif"; "0" dan "9": "Porsi 1 sampai 5"; jumlah catatan tidak bertambah. Tanggal setelah hari ini tidak bisa dipilih di kalender dan ditolak validasi (unit test `tanggalMasaDepanDitolak`) | Lulus | [23](screenshots/23-porsi-luar-batas.png) |
+| 9 | Membuka detail | Riwayat → ketuk batang 29 → Lihat detail → Siang | Data yang benar tampil | Detail Catatan: Makan siang, Minggu 29 Nov, Pokok 1, Hewani 1, Sayur 1, Nabati dan Buah "Tidak dicatat", Suplemen "Belum", cerita "Sup ayam jagung", Piring hari itu 83% (5 dari 6) | Lulus | [13](screenshots/13-rincian-hari.png), [14](screenshots/14-detail.png) |
+| 10 | Membuka form ubah | Detail → Ubah Catatan | Data lama dimuat | Form "Ubah Catatan": tanggal 29 terpilih dengan penanda "Mencatat untuk Minggu, 29 November", Siang terpilih, 3 kelompok dipilih dengan porsi masing-masing 1, cerita terisi | Lulus | [15](screenshots/15-form-ubah.png) |
+| 11 | Menyimpan perubahan | Tambah Buah, Simpan Perubahan | Data diperbarui | Kembali ke Detail, toast "Makan siang diperbarui, Untuk Minggu, 29 November" 100%, Buah menjadi 1 porsi, Piring hari itu 100% (6 dari 6) | Lulus | [17](screenshots/17-toast-diperbarui.png) |
 | 12 | Membatalkan hapus | Detail → Hapus → Batal | Data tidak terhapus | Dialog "Hapus catatan ini?" tertutup, Detail tetap tampil, data tetap ada | Lulus | [18](screenshots/18-dialog-hapus.png) |
-| 13 | Mengonfirmasi hapus | Detail → Hapus → Hapus | Data terhapus | Kembali ke Riwayat, toast "Makan siang dihapus" dengan tombol Urungkan, kartu 29 Nov tinggal Malam (33%), rekap mingguan ikut turun (81% → 76%) | Lulus | [19](screenshots/19-toast-dihapus.png) |
-| 14 | Pencarian/filter | Riwayat → chip Lengkap; lalu ketuk batang 29 Nov dan chip Semua | Data sesuai kriteria tampil | Chip Lengkap: hanya hari 100% (2 Des, 30 Nov, 28 Nov). Ketuk batang 29: hanya 29 Nov, penanda "Menampilkan Minggu, 29 November" dengan tautan Seminggu; kombinasi 29 Nov + Lengkap menampilkan "Tidak ada yang cocok" | Lulus | [11](screenshots/11-filter-lengkap.png), [12](screenshots/12-filter-tanggal.png) |
-| 15 | Memeriksa dashboard | Bandingkan Rekap Catatan dengan data simulasi | Ringkasan sesuai database | 17 catatan; 34 dari 42 komponen (7 hari × 6); 34/42 = 81%; Lauk nabati belum tercatat di 3 dari 7 hari (3, 1 Des dan 27 Nov) | Lulus | [09](screenshots/09-dashboard-terisi.png) |
-| 16 | Membuka ulang aplikasi | Tutup paksa (`am force-stop`) lalu buka lagi | Data tetap tersimpan | Dashboard kembali menampilkan 16 catatan dan rekap yang sama seperti sebelum ditutup | Lulus | — |
+| 13 | Mengonfirmasi hapus | Detail → Hapus → Hapus | Data terhapus | Kembali ke Riwayat, toast "Makan siang dihapus, Catatan Minggu, 29 November" dengan tombol Urungkan; kartu 29 Nov tinggal 3 waktu makan dan kembali 83%, jumlah "3 catatan" | Lulus | [19](screenshots/19-toast-dihapus.png) |
+| 14 | Pencarian/filter | Riwayat → chip Lengkap; lalu chip Semua dan ketuk batang 29 | Data sesuai kriteria tampil | Chip Lengkap: hanya hari 100% (2 Des dan 30 Nov), "8 catatan". Ketuk batang 29: hanya 29 Nov, penanda "Menampilkan Minggu, 29 November" dengan tautan Seminggu, "4 catatan" | Lulus | [11](screenshots/11-filter-lengkap.png), [12](screenshots/12-filter-tanggal.png) |
+| 15 | Memeriksa dashboard | Bandingkan Rekap 7 Hari dengan Riwayat minggu yang sama | Ringkasan sesuai database | Rekap: 83%, 35 dari 42 komponen (7 hari × 6), "Lihat 23 catatan"; sama dengan jumlah di Riwayat dan jumlah komponen tiap batang (5+5+5+6+5+6+3). Grid menunjukkan Lauk nabati belum tercatat pada 27, 28 Nov dan 3 Des, sesuai "Paling sering terlewat: Lauk nabati, 3 dari 7 hari" | Lulus | [25](screenshots/25-rekap-7-hari.png) |
+| 16 | Membuka ulang aplikasi | Tutup paksa (`am force-stop`) lalu buka lagi | Data tetap tersimpan | Dashboard kembali menampilkan jumlah catatan, grid, dan pengaturan yang sama seperti sebelum ditutup | Lulus | [24](screenshots/24-tanpa-suplemen.png) |
 
 ## Pengujian tambahan
 
 | No | Skenario | Langkah | Hasil yang diharapkan | Hasil aktual | Status | Bukti |
 |---|---|---|---|---|---|---|
-| 17 | Urungkan hapus | Hapus catatan, ketuk Urungkan pada toast | Catatan kembali | Catatan kembali dengan id dan waktu dicatat yang sama | Lulus | — |
+| 17 | Urungkan hapus | Hapus catatan, ketuk Urungkan pada toast (dalam 6 detik) | Catatan kembali | Jumlah catatan turun lalu kembali (19 → 18 → 19) dengan id dan waktu dicatat yang sama | Lulus | — |
 | 18 | Keluar dari form yang sudah diubah | Form ubah → tambah kelompok → tombol back | Ada konfirmasi | Dialog "Buang perubahan?"; Batal tetap di form, Buang kembali tanpa menyimpan. Tanpa perubahan, back langsung keluar | Lulus | [16](screenshots/16-buang-perubahan.png) |
 | 19 | Waktu makan ganda saat ubah | Ubah catatan Siang menjadi Sarapan di tanggal yang sudah punya Sarapan | Ditolak | Kartu Sarapan terkunci, "Sarapan tanggal ini sudah dicatat"; catatan yang diubah tidak dianggap duplikat dirinya sendiri (unit test) | Lulus | — |
-| 20 | Navigasi minggu | Riwayat → panah kiri/kanan | Rentang berganti sesuai data | Dengan data simulasi (7 hari terakhir) kedua panah tampil redup: panah kanan karena sudah minggu ini, panah kiri karena tidak ada catatan lebih lama. Perhitungan rentang dan label "n minggu lalu" diuji unit test (`akhirMingguMundur`, `labelMingguMundur`, `rentangBedaBulan`) | Lulus | [10](screenshots/10-riwayat.png) |
-| 21 | Rincian hari | Riwayat → Lihat detail | Total porsi per hari | Lembar bawah: 67%, "Sedikit lagi lengkap", total porsi per kelompok, kartu per waktu makan yang bisa diketuk ke Detail | Lulus | [13](screenshots/13-rincian-hari.png) |
-| 22 | Hapus semua | Profil → Hapus semua catatan → Hapus semua | Konfirmasi lalu kosong | Dialog menyebut jumlah catatan; setelah konfirmasi Dashboard dan Riwayat kembali ke empty state | Lulus | [08](screenshots/08-dialog-hapus-semua.png) |
-| 23 | Edukasi | Tab Edukasi → materi unggulan → filter Suplemen | Materi tampil | Materi unggulan = Lauk nabati (komponen paling sering terlewat); filter Suplemen hanya menampilkan "Suplemen: ikuti arahan nakes" | Lulus | [20](screenshots/20-edukasi.png), [21](screenshots/21-materi.png), [22](screenshots/22-edukasi-filter.png) |
-| 24 | Tanpa arahan suplemen | Profil → matikan switch, tutup paksa aplikasi, buka lagi | Suplemen tidak dihitung dan pengaturan tetap | Piring hari ini menjadi "3 dari 5 kelompok gizi terpenuhi" tanpa bubble Suplemen, tetap begitu setelah dibuka ulang | Lulus | [07](screenshots/07-profil.png), [24](screenshots/24-tanpa-suplemen.png) |
+| 20 | Navigasi minggu | Riwayat → panah kiri/kanan; gulir ke akhir daftar → "Lihat minggu sebelumnya" | Rentang berganti sesuai data | Panah kiri dan tombol "Lihat minggu sebelumnya" membuka "20 – 26 Nov 2026, 1 minggu lalu" lalu daftar kembali ke atas dengan navbar tampil; panah kanan kembali ke minggu ini dan redup di minggu ini | Lulus | [27](screenshots/27-minggu-sebelumnya.png) |
+| 21 | Rincian hari | Riwayat → Lihat detail | Total porsi per hari | Lembar bawah 29 November: 83%, "Sedikit lagi lengkap", Pokok 3 porsi, Hewani 3, Nabati 1, Sayur 2, Buah Belum, Suplemen Sudah, kartu per waktu makan yang bisa diketuk ke Detail | Lulus | [13](screenshots/13-rincian-hari.png) |
+| 22 | Pilih tanggal dari kalender | Riwayat → ketuk judul rentang → Oktober → 14 → Tampilkan | Riwayat lompat ke tanggal itu | Kalender berbahasa Indonesia; tanggal setelah hari ini dan sebelum catatan pertama tidak bisa dipilih. Setelah Tampilkan: "9 – 15 Okt 2026, 7 minggu lalu", batang 14 terpilih, "Menampilkan Rabu, 14 Oktober", "4 catatan" | Lulus | [08](screenshots/08-kalender.png), [26](screenshots/26-pilih-tanggal-kalender.png) |
+| 23 | Edukasi | Tab Edukasi → materi unggulan → filter Suplemen | Materi tampil | "Pilihan minggu ini" = "Tahu, tempe, dan kacang di piring Bunda" (Lauk nabati, sama dengan Rekap 7 Hari); filter Suplemen hanya menampilkan "Suplemen: ikuti arahan nakes" | Lulus | [20](screenshots/20-edukasi.png), [21](screenshots/21-materi.png), [22](screenshots/22-edukasi-filter.png) |
+| 24 | Tanpa arahan suplemen | Profil → matikan switch, tutup paksa aplikasi, buka lagi | Suplemen tidak dihitung dan pengaturan tetap | Piring hari ini "3 dari 5 kelompok gizi terpenuhi" (60%) tanpa bubble Suplemen; Rekap "29 dari 35 komponen" dan grid tanpa baris Suplemen; tetap begitu setelah dibuka ulang | Lulus | [07](screenshots/07-profil.png), [24](screenshots/24-tanpa-suplemen.png) |
 | 25 | Ketuk tab aktif | Gulir Dashboard ke bawah, gulir sedikit ke atas agar navbar muncul, ketuk Beranda | Kembali ke atas | Daftar menggulir ke puncak (nama dan deskripsi aplikasi terlihat lagi) | Lulus | — |
-| 26 | Tanpa internet | Aktifkan mode pesawat, jalankan uji 8, 24, dan 25 | Berjalan normal | Semua berjalan normal; aplikasi tidak meminta izin `INTERNET` sama sekali | Lulus | — |
-| 27 | Build release | `./gradlew assembleRelease`, pasang, jalankan alur 3, 9–11, 23 | Tidak crash setelah R8 | Berjalan normal, cold start 111 ms, APK 2,2 MB | Lulus | — |
+| 26 | Tanpa internet | Aktifkan mode pesawat (build release), lalu hapus + Urungkan, buka kalender, tambah catatan Makan Siang | Berjalan normal | Semua berjalan normal: jumlah catatan 23 → 22 → 23, kalender terbuka, rekap naik menjadi 36 dari 42 komponen; aplikasi tidak meminta izin `INTERNET` sama sekali (dicek dengan `aapt2 dump permissions`) | Lulus | — |
+| 27 | Build release | `./gradlew assembleRelease`, hapus aplikasi lama, pasang, jalankan alur 3, 9–11, 22, 23 | Tidak crash setelah R8 | Berjalan normal dengan data simulasi; cold start 107–125 ms (pertama kali 314 ms karena membuat database dan seed), APK 2,2 MB | Lulus | — |
+| 28 | Seed data simulasi | Pasang aplikasi baru; lalu hapus satu catatan, tutup paksa, buka lagi | Data simulasi hanya diisi sekali | Dashboard langsung berisi data. Setelah dibuka ulang jumlah catatan tetap berkurang satu (seed tidak diulang dan data pengguna tidak ditimpa); juga diuji otomatis di `DataSimulasiDatabaseTest` | Lulus | [09](screenshots/09-dashboard-terisi.png) |
+| 29 | Animasi navbar | Pindah dari Beranda ke Edukasi lewat navbar | Penanda bergeser halus | Kapsul putih bergeser melewati tab Riwayat menuju Edukasi; tepi depan lebih dulu sampai sehingga kapsul sedikit memanjang lalu kembali, tanpa lompatan dan tanpa ripple abu-abu | Lulus | — |
 
 ## Pengujian otomatis
 
 | Jenis | Lokasi | Jumlah | Hasil |
 |---|---|---|---|
-| Unit test (JVM) | `app/src/test/` — `RingkasanTest`, `ValidasiTest`, `EdukasiTest`, `RekapTest`, `TanggalTest`, `PemetaanTest` | 51 | Semua lulus |
+| Unit test (JVM) | `app/src/test/` — `RingkasanTest`, `ValidasiTest`, `EdukasiTest`, `RekapTest`, `TanggalTest`, `PemetaanTest` | 54 | Semua lulus |
 | Instrumented test Room | `app/src/androidTest/.../data/MaternalNutritionDaoTest` — insert, read all, read by id, update, delete, filter rentang, Flow diperbarui, urutan repository | 7 | Semua lulus |
-| Instrumented test UI | `app/src/androidTest/.../ui/AlurCrudTest` — tambah dengan validasi, daftar, detail, ubah, batal hapus, hapus | 1 | Lulus |
+| Instrumented test seed | `app/src/androidTest/.../data/DataSimulasiDatabaseTest` — database baru berisi data simulasi, seed tidak diulang saat dibuka lagi, tanpa seed database kosong | 3 | Semua lulus |
+| Instrumented test UI | `app/src/androidTest/.../ui/AlurCrudTest` — tambah dengan validasi, daftar dan jumlah catatan, detail, ubah, batal hapus, hapus | 1 | Lulus |
 
 ```bash
 ./gradlew testDebugUnitTest            # unit test
@@ -57,8 +65,16 @@ Lingkungan uji: emulator Pixel (AVD MaternaPixel), Android 16 (API 36), build de
 | No | Defect | Perbaikan |
 |---|---|---|
 | 1 | Label tombol "Catat Makan siang" (huruf kecil di tengah) | Nama khusus tombol `namaJudul`: "Catat Makan Siang" |
-| 2 | Petak "Komponen tercatat" lebih tinggi dari petak di sebelahnya | Baris petak memakai `IntrinsicSize.Min` sehingga tingginya sama |
+| 2 | Petak statistik rekap tidak sama tinggi dan sulit dibaca sebagai ringkasan | Petak angka diganti cincin persentase dan grid komponen × tanggal |
 | 3 | Judul materi unggulan tiga baris membuat "Baca 2 menit" mepet ke tepi kartu | Tinggi kartu mengikuti isi (`heightIn`), dekorasi memakai `matchParentSize` |
 | 4 | Toast hapus berbunyi "Untuk Minggu, 29 November" | Diubah menjadi "Catatan Minggu, 29 November" |
 | 5 | Ilustrasi kalender dipakai ulang untuk hasil filter kosong | Diganti ilustrasi piring kosong |
 | 6 | Konflik versi coroutines dan concurrent-futures saat menjalankan instrumented test | `kotlinx-coroutines-android` dideklarasikan eksplisit, versi androidx.test diselaraskan |
+| 7 | Materi "Pilihan minggu ini" (seluruh data) berbeda dengan "Paling sering terlewat" di Dashboard (7 hari) | Edukasi memakai `rekapCatatan` 7 hari yang sama dengan Dashboard |
+| 8 | Pesan mingguan tetap menulis "minggu ini" saat membuka minggu lalu | Kalimat diganti "tercatat di X dari Y hari" |
+| 9 | Setelah "Lihat minggu sebelumnya" daftar naik ke atas tetapi navbar tetap tersembunyi | Navbar selalu tampil saat daftar berada di puncak |
+| 10 | Kalender di form mengikuti bahasa perangkat, sedangkan kalender Riwayat berbahasa Indonesia | Satu komponen `DialogKalender` dengan locale `id-ID` untuk keduanya |
+| 11 | Label "Suplemen" di grid rekap terpotong menjadi dua baris | Kolom label diperlebar dan dibatasi satu baris |
+| 12 | Rekap kosong menampilkan cincin 0% yang terbaca seperti "tercatat tetapi kosong" | Diganti kalimat "Belum ada catatan" |
+| 13 | Toast hapus hilang setelah 4,5 detik sehingga Urungkan mudah terlewat | Durasi menjadi 6 detik |
+| 14 | Cache KSP rusak setelah file dipindahkan sehingga build gagal ("Number of loaded files in snapshots differs") | `./gradlew clean` lalu build ulang; bukan kesalahan kode |

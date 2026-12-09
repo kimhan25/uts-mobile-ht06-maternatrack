@@ -45,7 +45,7 @@ class AlurCrudTest {
     fun tambahUbahHapus() {
         // Dashboard memuat data dari database
         tunggu("Rekap 7 Hari")
-        compose.onNodeWithText("Catat Sarapan").performClick()
+        compose.onNodeWithText("Catat Makan").performClick()
 
         // Simpan tanpa isi piring ditolak dengan pesan kesalahan
         tunggu("Simpan Catatan")

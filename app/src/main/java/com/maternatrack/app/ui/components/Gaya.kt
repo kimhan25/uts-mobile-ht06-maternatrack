@@ -55,15 +55,6 @@ val WaktuMakan.namaLengkap: String
         WaktuMakan.CAMILAN -> "Camilan"
     }
 
-/** Nama untuk tombol, misalnya "Catat Makan Siang". */
-val WaktuMakan.namaJudul: String
-    get() = when (this) {
-        WaktuMakan.SARAPAN -> "Sarapan"
-        WaktuMakan.SIANG -> "Makan Siang"
-        WaktuMakan.MALAM -> "Makan Malam"
-        WaktuMakan.CAMILAN -> "Camilan"
-    }
-
 val WaktuMakan.warna: WarnaKategori
     get() = when (this) {
         WaktuMakan.SARAPAN -> Peach

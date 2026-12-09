@@ -40,9 +40,20 @@ import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
 import java.time.LocalDate
 
-/** Kartu sapaan kuning: tanggal, sapaan, satu kalimat, dan maskot Bunda yang mengambang. */
+/**
+ * Kartu sapaan kuning: tanggal, sapaan, satu kalimat, dan maskot Bunda yang mengambang.
+ * [nama] panggilan dari Profil; kosong berarti cukup "Bunda".
+ */
 @Composable
-fun HeaderCard(hariIni: LocalDate, lengkap: Boolean, pemicuLompat: Int, modifier: Modifier = Modifier) {
+fun HeaderCard(
+    hariIni: LocalDate,
+    lengkap: Boolean,
+    pemicuLompat: Int,
+    modifier: Modifier = Modifier,
+    nama: String = ""
+) {
+    val panggilan = nama.trim().ifEmpty { "Bunda" }
+    val sapaan = if (lengkap) "Hebat, $panggilan!" else "Halo, $panggilan!"
     val transisi = rememberInfiniteTransition(label = "maskot")
     val ambang by transisi.animateFloat(
         initialValue = 0f,
@@ -93,8 +104,9 @@ fun HeaderCard(hariIni: LocalDate, lengkap: Boolean, pemicuLompat: Int, modifier
             Text(formatPanjang(hariIni), style = isi(13, 700), color = MtColor.Ink)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (lengkap) "Hebat, Bunda!" else "Halo, Bunda!",
-                style = judul(30),
+                sapaan,
+                // Nama panjang memakai huruf lebih kecil agar tetap satu baris di samping maskot
+                style = judul(if (sapaan.length > 13) 24 else 30),
                 color = MtColor.Ink,
                 maxLines = 1,
                 softWrap = false

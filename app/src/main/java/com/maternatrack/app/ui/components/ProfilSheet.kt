@@ -1,45 +1,89 @@
 package com.maternatrack.app.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.R
+import com.maternatrack.app.data.NAMA_MAKS
+import com.maternatrack.app.logic.HARI_KEHAMILAN
+import com.maternatrack.app.logic.UsiaKehamilan
+import com.maternatrack.app.logic.formatPanjang
+import com.maternatrack.app.logic.usiaKehamilan
 import com.maternatrack.app.ui.theme.MtColor
+import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
+import java.time.LocalDate
 
-/** Lembar Profil Bunda: pengaturan arahan suplemen dan info aplikasi. */
+/**
+ * Lembar Profil Bunda: sapaan, usia kehamilan dari HPL, nama panggilan, arahan suplemen,
+ * dan info aplikasi. Semua perubahan langsung tersimpan.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfilSheet(
     adaArahanSuplemen: Boolean,
     onUbahArahan: (Boolean) -> Unit,
+    nama: String,
+    onUbahNama: (String) -> Unit,
+    hpl: LocalDate?,
+    onUbahHpl: (LocalDate) -> Unit,
     onTutup: () -> Unit
 ) {
+    val hariIni = LocalDate.now()
+    val usia = hpl?.let { usiaKehamilan(it, hariIni) }
+    var kalenderTerbuka by rememberSaveable { mutableStateOf(false) }
+
     ModalBottomSheet(
         onDismissRequest = onTutup,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -51,17 +95,29 @@ fun ProfilSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.art_logo), null, Modifier.size(52.dp))
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .background(MtColor.PinkSoft, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Person, null, tint = MtColor.Primary, modifier = Modifier.size(32.dp))
+                }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("Profil Bunda", style = judul(22), color = MtColor.Ink)
-                    Text("Atur pencatatan sesuai kondisi Bunda", style = isi(13, 700), color = MtColor.InkMuted)
+                    Text("Profil Bunda", style = isi(13, 700), color = MtColor.InkMuted)
+                    Text("Halo, ${nama.trim().ifEmpty { "Bunda" }}!", style = judul(22), color = MtColor.Ink)
                 }
             }
+
+            KartuKehamilan(usia, hpl, onUbah = { kalenderTerbuka = true })
+
+            FieldNama(nama, onUbahNama)
 
             Row(
                 Modifier
@@ -70,7 +126,7 @@ fun ProfilSheet(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(painterResource(R.drawable.art_suplemen), null, Modifier.size(64.dp))
+                Image(painterResource(R.drawable.art_suplemen), null, Modifier.size(56.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Saya mendapat arahan suplemen dari nakes", style = judul(16), color = MtColor.Ink)
@@ -103,14 +159,141 @@ fun ProfilSheet(
                 Text(
                     "Aplikasi edukasi untuk mencatat keragaman isi piring selama kehamilan. " +
                         "Catatan tersimpan di perangkat ini dan bisa dipakai tanpa internet. Bukan alat " +
-                        "diagnosis dan tidak menentukan kebutuhan gizi atau dosis suplemen. Selalu ikuti " +
-                        "arahan tenaga kesehatan.",
+                        "diagnosis dan tidak menentukan kebutuhan gizi atau dosis suplemen. Usia kehamilan " +
+                        "dihitung dari HPL sebagai perkiraan. Selalu ikuti arahan tenaga kesehatan.",
                     style = isi(14, 600),
                     color = MtColor.InkMuted
                 )
             }
 
-            TombolUtama("Mengerti", onTutup)
+            TombolUtama("Selesai", onTutup)
         }
+    }
+
+    if (kalenderTerbuka) {
+        DialogKalender(
+            judulDialog = "Hari perkiraan lahir (HPL)",
+            teksKonfirmasi = "Simpan",
+            awal = hariIni,
+            akhir = hariIni.plusDays(HARI_KEHAMILAN),
+            terpilih = hpl ?: hariIni.plusDays(HARI_KEHAMILAN / 2),
+            onPilih = { t ->
+                kalenderTerbuka = false
+                onUbahHpl(t)
+            },
+            onTutup = { kalenderTerbuka = false }
+        )
+    }
+}
+
+/** Usia kehamilan dengan bilah 40 minggu yang terbagi tiga trimester; ketuk untuk mengubah HPL. */
+@Composable
+private fun KartuKehamilan(usia: UsiaKehamilan?, hpl: LocalDate?, onUbah: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Ubah HPL", skalaTekan = 0.98f, onClick = onUbah)
+            .kartu()
+            .padding(16.dp)
+            .animateContentSize()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Usia kehamilan", style = isi(12, 700), color = MtColor.InkMuted)
+                Text(
+                    if (usia == null) "Belum diisi" else "Minggu ke-${usia.minggu}",
+                    style = judul(22),
+                    color = MtColor.Ink
+                )
+            }
+            if (usia != null) {
+                Text(
+                    "Trimester ${usia.trimester}",
+                    style = isi(12, 800),
+                    color = MtColor.MelonDeep,
+                    modifier = Modifier
+                        .background(MtColor.PinkSoft, RoundedCornerShape(MtRadius.Xs))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            } else {
+                Text(
+                    "Isi HPL",
+                    style = isi(13, 800),
+                    color = MtColor.Surface,
+                    modifier = Modifier
+                        .background(MtColor.Primary, CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
+        if (usia != null && hpl != null) {
+            Spacer(Modifier.height(14.dp))
+            BilahKehamilan(usia.kemajuan)
+            Spacer(Modifier.height(6.dp))
+            Row {
+                for (t in listOf("Trimester 1", "Trimester 2", "Trimester 3")) {
+                    Text(t, style = isi(11, 700), color = MtColor.InkMuted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = MtColor.Line)
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("HPL", style = isi(13, 700), color = MtColor.InkMuted, modifier = Modifier.width(40.dp))
+                Text(formatPanjang(hpl) + " ${hpl.year}", style = isi(14, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MtColor.InkMuted, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
+/** Bilah 40 minggu: lintasan lilac, isi pink beranimasi, garis putih di batas minggu 14 dan 28. */
+@Composable
+private fun BilahKehamilan(kemajuan: Float) {
+    val isi by animateFloatAsState(kemajuan, tween(700), label = "kemajuanKehamilan")
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(12.dp)
+    ) {
+        val r = CornerRadius(size.height / 2, size.height / 2)
+        drawRoundRect(MtColor.Tint, cornerRadius = r)
+        drawRoundRect(MtColor.Primary, size = Size(size.width * isi, size.height), cornerRadius = r)
+        for (minggu in listOf(14, 28)) {
+            val x = size.width * minggu * 7 / HARI_KEHAMILAN
+            drawRect(MtColor.Surface, topLeft = Offset(x - 1.5f, 0f), size = Size(3f, size.height))
+        }
+    }
+}
+
+/** Kolom nama panggilan untuk sapaan di Beranda; kosong berarti "Bunda". */
+@Composable
+private fun FieldNama(nama: String, onUbah: (String) -> Unit) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Nama panggilan", style = judul(16), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Text("${nama.length}/$NAMA_MAKS", style = isi(12, 700), color = MtColor.InkMuted)
+        }
+        Spacer(Modifier.height(8.dp))
+        BasicTextField(
+            value = nama,
+            onValueChange = { onUbah(it.take(NAMA_MAKS)) },
+            singleLine = true,
+            textStyle = isi(15, 700).copy(color = MtColor.Ink),
+            cursorBrush = SolidColor(MtColor.Primary),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            decorationBox = { teks ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (nama.isEmpty()) Text("Bunda", style = isi(15, 700), color = MtColor.InkMuted)
+                    teks()
+                }
+            }
+        )
     }
 }

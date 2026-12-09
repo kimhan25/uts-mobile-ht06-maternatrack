@@ -8,9 +8,7 @@ import com.maternatrack.app.logic.RekapCatatan
 import com.maternatrack.app.logic.pesanEdukasi
 import com.maternatrack.app.logic.rekapCatatan
 import com.maternatrack.app.logic.ringkasanHari
-import com.maternatrack.app.logic.waktuBerikutnya
 import com.maternatrack.app.model.RingkasanHarian
-import com.maternatrack.app.model.WaktuMakan
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,9 +20,9 @@ data class BerandaState(
     val hariIni: LocalDate,
     val ringkasanHariIni: RingkasanHarian,
     val rekap: RekapCatatan,
-    val waktuBerikutnya: WaktuMakan,
     val pesanEdukasi: String,
-    val adaArahanSuplemen: Boolean
+    val adaArahanSuplemen: Boolean,
+    val nama: String
 )
 
 class BerandaViewModel(
@@ -35,17 +33,18 @@ class BerandaViewModel(
     /** null selama data pertama dari database belum datang. */
     val state: StateFlow<BerandaState?> = combine(
         catatanRepository.semuaCatatan,
-        pengaturanRepository.adaArahanSuplemen
-    ) { catatan, ada ->
+        pengaturanRepository.adaArahanSuplemen,
+        pengaturanRepository.nama
+    ) { catatan, ada, nama ->
         val hariIni = LocalDate.now()
         val ringkasan = ringkasanHari(hariIni, catatan, ada)
         BerandaState(
             hariIni = hariIni,
             ringkasanHariIni = ringkasan,
             rekap = rekapCatatan(catatan, ada, akhir = hariIni),
-            waktuBerikutnya = waktuBerikutnya(hariIni, catatan),
             pesanEdukasi = pesanEdukasi(ringkasan),
-            adaArahanSuplemen = ada
+            adaArahanSuplemen = ada,
+            nama = nama
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

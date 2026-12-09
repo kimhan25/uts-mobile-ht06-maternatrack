@@ -24,6 +24,8 @@ class AppViewModel(
 ) : ViewModel() {
 
     val adaArahanSuplemen: StateFlow<Boolean> = pengaturanRepository.adaArahanSuplemen
+    val nama: StateFlow<String> = pengaturanRepository.nama
+    val hpl: StateFlow<LocalDate?> = pengaturanRepository.hpl
 
     /** Ringkasan satu tanggal untuk lembar rincian hari; null jika tanggal itu tidak punya catatan. */
     fun ringkasanPada(tanggal: LocalDate): Flow<RingkasanHarian?> = combine(
@@ -32,6 +34,10 @@ class AppViewModel(
     ) { catatan, ada -> if (catatan.isEmpty()) null else ringkasanHari(tanggal, catatan, ada) }
 
     fun ubahArahanSuplemen(ada: Boolean) = pengaturanRepository.ubahArahanSuplemen(ada)
+
+    fun ubahNama(baru: String) = pengaturanRepository.ubahNama(baru)
+
+    fun ubahHpl(baru: LocalDate?) = pengaturanRepository.ubahHpl(baru)
 
     fun hapus(catatan: CatatanMakan) {
         viewModelScope.launch { catatanRepository.hapus(catatan) }

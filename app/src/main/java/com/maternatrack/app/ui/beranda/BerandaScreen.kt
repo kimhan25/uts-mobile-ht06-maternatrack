@@ -50,7 +50,6 @@ import com.maternatrack.app.ui.components.TombolUtama
 import com.maternatrack.app.ui.components.gambar
 import com.maternatrack.app.ui.components.kartu
 import com.maternatrack.app.ui.components.ketukTekan
-import com.maternatrack.app.ui.components.namaJudul
 import com.maternatrack.app.ui.components.warna
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
@@ -82,7 +81,8 @@ fun BerandaScreen(
             HeaderCard(
                 hariIni = s?.hariIni ?: LocalDate.now(),
                 lengkap = s?.ringkasanHariIni?.status == StatusHarian.LENGKAP,
-                pemicuLompat = pemicuLompat
+                pemicuLompat = pemicuLompat,
+                nama = s?.nama.orEmpty()
             )
         }
         // Konten berbasis database baru tampil setelah data pertama datang agar tidak berkedip "0"
@@ -90,11 +90,8 @@ fun BerandaScreen(
             item(key = "piring") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PiringHariIniCard(s.ringkasanHariIni, s.adaArahanSuplemen)
-                    TombolUtama(
-                        "Catat ${s.waktuBerikutnya.namaJudul}",
-                        onCatat,
-                        ikon = Icons.Rounded.AddCircleOutline
-                    )
+                    // Label umum: form tetap bisa memilih tanggal dan waktu makan mana pun
+                    TombolUtama("Catat Makan", onCatat, ikon = Icons.Rounded.AddCircleOutline)
                 }
             }
             item(key = "rekap") {

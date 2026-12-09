@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -28,9 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,20 +48,37 @@ import com.maternatrack.app.ui.theme.judul
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** Data toast setelah simpan: catatan yang baru disimpan dan persentase tanggalnya sesudah disimpan. */
-data class InfoSimpan(val catatan: CatatanMakan, val persen: Int)
+/** Pesan hasil operasi yang tampil sebagai toast di atas layar. */
+sealed interface PesanOperasi {
+    /** Catatan baru disimpan ([diubah] false) atau catatan lama diperbarui ([diubah] true). */
+    data class Disimpan(val catatan: CatatanMakan, val persen: Int, val diubah: Boolean) : PesanOperasi
+
+    /** Catatan dihapus; masih bisa diurungkan selama toast tampil. */
+    data class Dihapus(val catatan: CatatanMakan) : PesanOperasi
+}
 
 /**
- * Kartu yang turun dari atas layar setelah catatan disimpan: waktu makan, tanggalnya, dan
- * persentase isi piring di tanggal itu. Bisa diusap ke atas untuk menutup lebih cepat.
+ * Kartu yang turun dari atas layar setelah operasi berhasil. Bisa diusap ke atas untuk menutup.
+ * - Disimpan: waktu makan, tanggalnya, dan persentase isi piring di tanggal itu.
+ * - Dihapus: waktu makan yang dihapus dan tombol Urungkan.
  */
 @Composable
-fun ToastSimpan(info: InfoSimpan, hariIni: LocalDate, onTutup: () -> Unit, modifier: Modifier = Modifier) {
-    val catatan = info.catatan
+fun ToastOperasi(
+    pesan: PesanOperasi,
+    hariIni: LocalDate,
+    onTutup: () -> Unit,
+    onUrungkan: (CatatanMakan) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var geser by remember { mutableFloatStateOf(0f) }
     val batasTutup = with(LocalDensity.current) { 32.dp.toPx() }
-
-    val keterangan = if (catatan.tanggal == hariIni) "Untuk hari ini" else "Untuk ${formatPanjang(catatan.tanggal)}"
+    val catatan = when (pesan) {
+        is PesanOperasi.Disimpan -> pesan.catatan
+        is PesanOperasi.Dihapus -> pesan.catatan
+    }
+    val hari = if (catatan.tanggal == hariIni) "hari ini" else formatPanjang(catatan.tanggal)
+    val keterangan = if (pesan is PesanOperasi.Dihapus) "Catatan $hari" else "Untuk $hari"
+    val garis = if (pesan is PesanOperasi.Dihapus) MtColor.Line else MtColor.LimeMid
 
     Column(
         modifier
@@ -75,7 +95,7 @@ fun ToastSimpan(info: InfoSimpan, hariIni: LocalDate, onTutup: () -> Unit, modif
             )
             .semantics { liveRegion = LiveRegionMode.Polite }
             .background(MtColor.Surface, RoundedCornerShape(MtRadius.Lg))
-            .border(2.dp, MtColor.LimeMid, RoundedCornerShape(MtRadius.Lg))
+            .border(2.dp, garis, RoundedCornerShape(MtRadius.Lg))
             .padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -89,9 +109,23 @@ fun ToastSimpan(info: InfoSimpan, hariIni: LocalDate, onTutup: () -> Unit, modif
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${catatan.waktu.namaLengkap} tercatat", style = judul(16), color = MtColor.Ink)
-                    Spacer(Modifier.width(6.dp))
-                    CentangHijau(ukuran = 20.dp)
+                    val judulToast = when (pesan) {
+                        is PesanOperasi.Disimpan ->
+                            "${catatan.waktu.namaLengkap} ${if (pesan.diubah) "diperbarui" else "tercatat"}"
+                        is PesanOperasi.Dihapus -> "${catatan.waktu.namaLengkap} dihapus"
+                    }
+                    Text(
+                        judulToast,
+                        style = judul(16),
+                        color = MtColor.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (pesan is PesanOperasi.Disimpan) {
+                        Spacer(Modifier.width(6.dp))
+                        CentangHijau(ukuran = 20.dp)
+                    }
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -103,7 +137,19 @@ fun ToastSimpan(info: InfoSimpan, hariIni: LocalDate, onTutup: () -> Unit, modif
                 )
             }
             Spacer(Modifier.width(10.dp))
-            CincinProgres(info.persen, ukuran = 46.dp, tebal = 6.dp, gayaTeks = judul(12))
+            when (pesan) {
+                is PesanOperasi.Disimpan ->
+                    CincinProgres(pesan.persen, ukuran = 46.dp, tebal = 6.dp, gayaTeks = judul(12))
+                is PesanOperasi.Dihapus -> Text(
+                    "Urungkan",
+                    style = isi(14, 800),
+                    color = MtColor.Primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(MtRadius.Xs))
+                        .clickable(role = Role.Button) { onUrungkan(catatan) }
+                        .padding(horizontal = 10.dp, vertical = 12.dp)
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         // Pegangan kecil sebagai petunjuk bahwa kartu bisa diusap ke atas

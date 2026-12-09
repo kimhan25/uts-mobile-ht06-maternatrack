@@ -30,14 +30,13 @@ import com.maternatrack.app.ui.theme.judul
 
 /** Bagian Edukasi Gizi: satu pesan umum yang menyesuaikan isi piring hari ini. */
 @Composable
-fun EdukasiCard(pesan: String) {
+fun EdukasiCard(pesan: String, onLihatSemua: () -> Unit) {
     Column {
-        Text("Edukasi Gizi", style = judul(20), color = MtColor.Ink)
+        JudulBagian("Edukasi Gizi", tautan = "Lihat materi", onTautan = onLihatSemua)
         Spacer(Modifier.height(12.dp))
         Row(
             Modifier
-                .fillMaxWidth()
-                .background(MtColor.Surface, RoundedCornerShape(MtRadius.Lg))
+                .kartu()
                 .padding(start = 10.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -6,8 +6,9 @@ import androidx.compose.ui.unit.dp
 
 /** Token warna dari wireframe docs/maternatrack.pen. */
 object MtColor {
-    val Bg = Color(0xFFF4EFFF)
-    val BgSheet = Color(0xFFFBF9FF)
+    // Latar halaman dan lembar bawah putih polos; kartu dipisahkan garis tipis [Line]
+    val Bg = Color(0xFFFFFFFF)
+    val BgSheet = Color(0xFFFFFFFF)
     // Lilac muda untuk isian di dalam kartu (petak statistik, lintasan grafik, kutipan cerita)
     val Tint = Color(0xFFF4EFFF)
     val Surface = Color(0xFFFFFFFF)

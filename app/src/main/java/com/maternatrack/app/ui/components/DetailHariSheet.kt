@@ -2,6 +2,7 @@ package com.maternatrack.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,8 +30,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,10 +51,18 @@ import com.maternatrack.app.ui.theme.judul
 import com.maternatrack.app.ui.theme.warnaTeksStatus
 import com.maternatrack.app.ui.theme.warnaTrack
 
-/** Lembar bawah berisi rincian satu hari: total porsi per kelompok dan catatan per waktu makan. */
+/**
+ * Lembar bawah berisi rincian satu hari: total porsi per kelompok dan catatan per waktu makan.
+ * Setiap kartu waktu makan bisa diketuk untuk membuka layar Detail catatan itu.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailHariSheet(ringkasan: RingkasanHarian, adaArahanSuplemen: Boolean, onTutup: () -> Unit) {
+fun DetailHariSheet(
+    ringkasan: RingkasanHarian,
+    adaArahanSuplemen: Boolean,
+    onBukaCatatan: (Long) -> Unit,
+    onTutup: () -> Unit
+) {
     val total = totalPorsi(ringkasan)
     ModalBottomSheet(
         onDismissRequest = onTutup,
@@ -86,8 +98,7 @@ fun DetailHariSheet(ringkasan: RingkasanHarian, adaArahanSuplemen: Boolean, onTu
             // Isi piring hari itu: total porsi per kelompok
             Column(
                 Modifier
-                    .fillMaxWidth()
-                    .background(MtColor.Surface, RoundedCornerShape(20.dp))
+                    .kartu()
                     .padding(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +123,7 @@ fun DetailHariSheet(ringkasan: RingkasanHarian, adaArahanSuplemen: Boolean, onTu
             }
 
             Text("Per waktu makan", style = judul(16), color = MtColor.Ink)
-            for (c in ringkasan.catatan) KartuWaktuDetail(c)
+            for (c in ringkasan.catatan) KartuWaktuDetail(c, onKlik = { onBukaCatatan(c.id) })
 
             Row(
                 Modifier
@@ -143,18 +154,25 @@ private fun ItemTotal(gambar: Int, label: String, warnaMid: Color, keterangan: S
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KartuWaktuDetail(c: CatatanMakan) {
+private fun KartuWaktuDetail(c: CatatanMakan, onKlik: () -> Unit) {
     Column(
         Modifier
-            .fillMaxWidth()
-            .background(MtColor.Surface, RoundedCornerShape(20.dp))
+            .kartu()
+            .clip(RoundedCornerShape(MtRadius.Lg))
+            .clickable(role = Role.Button, onClickLabel = "Buka detail ${c.waktu.label}", onClick = onKlik)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(c.waktu.gambar), null, Modifier.size(30.dp))
             Spacer(Modifier.width(10.dp))
-            Text(c.waktu.label, style = judul(17), color = MtColor.Ink)
+            Text(c.waktu.label, style = judul(17), color = MtColor.Ink, modifier = Modifier.weight(1f))
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MtColor.InkMuted,
+                modifier = Modifier.size(22.dp)
+            )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (k in KelompokMakanan.entries.filter { it in c.porsi }) {
@@ -166,7 +184,7 @@ private fun KartuWaktuDetail(c: CatatanMakan) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(MtColor.Bg, RoundedCornerShape(MtRadius.Sm))
+                    .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

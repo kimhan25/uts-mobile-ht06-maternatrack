@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Rute Navigation Compose yang type-safe memakai kelas @Serializable
+    alias(libs.plugins.kotlin.serialization)
     // KSP membangkitkan kode Room (implementasi DAO dan database) saat kompilasi
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
@@ -16,8 +18,8 @@ android {
         applicationId = "com.maternatrack.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0-uts"
+        versionCode = 2
+        versionName = "2.0-uas"
     }
 
     buildTypes {
@@ -26,7 +28,7 @@ android {
             optimization {
                 enable = true
             }
-            // APK pengumpulan UTS ditandatangani dengan kunci debug agar bisa langsung dipasang
+            // APK pengumpulan ditandatangani dengan kunci debug agar bisa langsung dipasang
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -52,6 +54,10 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

@@ -19,9 +19,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.maternatrack.app.logic.CERITA_MAKS
 import com.maternatrack.app.logic.FieldForm
 import com.maternatrack.app.logic.HasilValidasi
-import com.maternatrack.app.logic.formatPendek
 import com.maternatrack.app.model.KelompokMakanan
 import com.maternatrack.app.model.WaktuMakan
 import com.maternatrack.app.ui.theme.MtColor
@@ -43,7 +40,10 @@ import com.maternatrack.app.ui.theme.isi
 import com.maternatrack.app.ui.theme.judul
 import java.time.LocalDate
 
-/** Formulir "Catat Makan". Semua nilai berasal dari state di layar utama. */
+/**
+ * Isi formulir catatan makan (dipakai untuk tambah dan ubah): tanggal, waktu makan,
+ * isi piring beserta porsi, suplemen, dan cerita. Semua nilai berasal dari FormViewModel.
+ */
 @Composable
 fun FormCatatan(
     hariIni: LocalDate,
@@ -61,10 +61,9 @@ fun FormCatatan(
     onBukaProfil: () -> Unit,
     cerita: String,
     onCerita: (String) -> Unit,
-    onSimpan: () -> Unit,
-    onReset: () -> Unit,
     hasil: HasilValidasi?,
-    pemicuError: Int
+    pemicuError: Int,
+    modifier: Modifier = Modifier
 ) {
     // Setiap Simpan gagal, layar digulir ke bagian pertama yang salah
     val keTanggal = remember { BringIntoViewRequester() }
@@ -79,61 +78,44 @@ fun FormCatatan(
         }
     }
 
-    Column {
-        Text("Catat Makan", style = judul(20), color = MtColor.Ink)
-        Spacer(Modifier.height(2.dp))
-        Text("Pilih waktu makan, lalu isi piringnya", style = isi(13, 600), color = MtColor.InkMuted)
-        Spacer(Modifier.height(12.dp))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(MtColor.Surface, RoundedCornerShape(MtRadius.Lg))
-                .padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Box(Modifier.bringIntoViewRequester(keTanggal)) {
-                DateStrip(
-                    terpilih = tanggal,
-                    hariIni = hariIni,
-                    tanggalBercatatan = tanggalBercatatan,
-                    onPilih = onTanggal,
-                    error = hasil?.errorField?.get(FieldForm.TANGGAL),
-                    pemicuError = pemicuError
-                )
-            }
-            Box(Modifier.bringIntoViewRequester(keWaktu)) {
-                WaktuMakanPicker(
-                    terpilih = waktu,
-                    sudahDicatat = waktuSudahDicatat,
-                    onPilih = onWaktu,
-                    error = hasil?.errorField?.get(FieldForm.WAKTU),
-                    pemicuError = pemicuError
-                )
-            }
-            Box(Modifier.bringIntoViewRequester(keIsiPiring)) {
-                BagianIsiPiring(
-                    porsiTeks = porsiTeks,
-                    onPorsi = onPorsi,
-                    minumSuplemen = minumSuplemen,
-                    onSuplemen = onSuplemen,
-                    adaArahanSuplemen = adaArahanSuplemen,
-                    onBukaProfil = onBukaProfil,
-                    hasil = hasil,
-                    pemicuError = pemicuError
-                )
-            }
-            FieldCerita(cerita, onCerita)
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TombolGaris("Reset", Icons.Rounded.Refresh, onReset)
-                TombolUtama(
-                    // Tombol menyebut tanggalnya saat Bunda mencatat untuk hari lain
-                    if (tanggal == hariIni) "Simpan Catatan" else "Simpan untuk ${formatPendek(tanggal)}",
-                    onSimpan,
-                    Modifier.weight(1f),
-                    ikon = Icons.Rounded.AddCircleOutline
-                )
-            }
+    Column(
+        modifier
+            .kartu()
+            .padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Box(Modifier.bringIntoViewRequester(keTanggal)) {
+            DateStrip(
+                terpilih = tanggal,
+                hariIni = hariIni,
+                tanggalBercatatan = tanggalBercatatan,
+                onPilih = onTanggal,
+                error = hasil?.errorField?.get(FieldForm.TANGGAL),
+                pemicuError = pemicuError
+            )
         }
+        Box(Modifier.bringIntoViewRequester(keWaktu)) {
+            WaktuMakanPicker(
+                terpilih = waktu,
+                sudahDicatat = waktuSudahDicatat,
+                onPilih = onWaktu,
+                error = hasil?.errorField?.get(FieldForm.WAKTU),
+                pemicuError = pemicuError
+            )
+        }
+        Box(Modifier.bringIntoViewRequester(keIsiPiring)) {
+            BagianIsiPiring(
+                porsiTeks = porsiTeks,
+                onPorsi = onPorsi,
+                minumSuplemen = minumSuplemen,
+                onSuplemen = onSuplemen,
+                adaArahanSuplemen = adaArahanSuplemen,
+                onBukaProfil = onBukaProfil,
+                hasil = hasil,
+                pemicuError = pemicuError
+            )
+        }
+        FieldCerita(cerita, onCerita)
     }
 }
 
@@ -202,12 +184,10 @@ private fun BagianIsiPiring(
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Text("Ketuk untuk memilih, lalu atur porsinya", style = isi(12, 600), color = MtColor.InkMuted)
         // Pesan diletakkan dekat judul agar terlihat bersama pesan Waktu makan
         FieldError(hasil?.errorField?.get(FieldForm.ISI_PIRING), pemicuError, Modifier.padding(top = 8.dp))
         Column(
-            Modifier.padding(top = 22.dp),
+            Modifier.padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             for (k in KelompokMakanan.entries) {

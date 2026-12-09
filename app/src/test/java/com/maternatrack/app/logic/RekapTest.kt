@@ -1,0 +1,153 @@
+package com.maternatrack.app.logic
+
+import com.maternatrack.app.model.CatatanMakan
+import com.maternatrack.app.model.KelompokMakanan
+import com.maternatrack.app.model.KelompokMakanan.BUAH
+import com.maternatrack.app.model.KelompokMakanan.HEWANI
+import com.maternatrack.app.model.KelompokMakanan.NABATI
+import com.maternatrack.app.model.KelompokMakanan.POKOK
+import com.maternatrack.app.model.KelompokMakanan.SAYUR
+import com.maternatrack.app.model.KomponenGizi
+import com.maternatrack.app.model.WaktuMakan
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class RekapTest {
+
+    private val hariIni = LocalDate.parse("2026-10-27")
+
+    private fun catat(
+        mundur: Long,
+        waktu: WaktuMakan,
+        vararg kelompok: KelompokMakanan,
+        suplemen: Boolean = false
+    ) = CatatanMakan(0, hariIni.minusDays(mundur), waktu, kelompok.associateWith { 1 }, suplemen, "")
+
+    private val lengkap = listOf(
+        catat(0, WaktuMakan.SARAPAN, POKOK, HEWANI, BUAH, suplemen = true),
+        catat(0, WaktuMakan.SIANG, NABATI, SAYUR)
+    )
+
+    @Test
+    fun rekapDatabaseKosong() {
+        val r = rekapCatatan(emptyList(), adaArahanSuplemen = true)
+        assertEquals(0, r.jumlahCatatan)
+        assertEquals(0, r.komponenTarget)
+        assertEquals(0, r.persentase)
+        assertNull(r.terlewat)
+    }
+
+    @Test
+    fun rekapMenjumlahkanKomponenPerHari() {
+        // Hari ini lengkap 6/6, kemarin hanya pokok 1/6
+        val catatan = lengkap + catat(1, WaktuMakan.SARAPAN, POKOK)
+        val r = rekapCatatan(catatan, adaArahanSuplemen = true)
+        assertEquals(3, r.jumlahCatatan)
+        assertEquals(2, r.jumlahHari)
+        assertEquals(7, r.komponenTercatat)
+        assertEquals(12, r.komponenTarget)
+        assertEquals(58, r.persentase)
+        assertEquals(1, r.hariLengkap)
+    }
+
+    @Test
+    fun tanpaArahanSuplemenTargetLimaPerHari() {
+        val r = rekapCatatan(listOf(catat(0, WaktuMakan.SARAPAN, POKOK, SAYUR)), adaArahanSuplemen = false)
+        assertEquals(5, r.komponenTarget)
+        assertEquals(40, r.persentase)
+    }
+
+    @Test
+    fun komponenPalingSeringTerlewat() {
+        // Buah tidak pernah ada di 3 hari; komponen lain sempat tercatat
+        val catatan = listOf(
+            catat(0, WaktuMakan.SARAPAN, POKOK, HEWANI, NABATI, SAYUR, suplemen = true),
+            catat(1, WaktuMakan.SARAPAN, POKOK, SAYUR),
+            catat(2, WaktuMakan.SARAPAN, HEWANI)
+        )
+        val t = rekapCatatan(catatan, adaArahanSuplemen = true).terlewat
+        assertEquals(KomponenGizi.BUAH, t?.komponen)
+        assertEquals(3, t?.jumlahHari)
+        assertEquals(3, t?.dariHari)
+    }
+
+    @Test
+    fun semuaLengkapTidakAdaYangTerlewat() {
+        assertNull(rekapCatatan(lengkap, adaArahanSuplemen = true).terlewat)
+    }
+
+    @Test
+    fun suplemenTidakDihitungJikaTanpaArahan() {
+        val catatan = listOf(catat(0, WaktuMakan.SARAPAN, POKOK, HEWANI, NABATI, SAYUR, BUAH))
+        assertNull(rekapCatatan(catatan, adaArahanSuplemen = false).terlewat)
+        assertEquals(KomponenGizi.SUPLEMEN, rekapCatatan(catatan, adaArahanSuplemen = true).terlewat?.komponen)
+    }
+
+    @Test
+    fun rekapMingguanTujuhHari() {
+        val catatan = lengkap + catat(2, WaktuMakan.MALAM, POKOK, SAYUR, NABATI) + catat(9, WaktuMakan.SIANG, POKOK)
+        val m = rekapMingguan(hariIni, catatan, adaArahanSuplemen = true)
+        assertEquals(hariIni.minusDays(6), m.awal)
+        assertEquals(7, m.hari.size)
+        assertEquals(100, m.hari.last().persen)
+        assertEquals(50, m.hari[4].persen)
+        assertNull(m.hari.first().persen)
+        // Catatan 9 hari lalu berada di luar minggu ini
+        assertEquals(2, m.hariTercatat)
+        assertEquals(1, m.hariLengkap)
+        assertEquals(75, m.rataRata)
+    }
+
+    @Test
+    fun pesanMingguanMenyebutTerbanyakDanTersedikit() {
+        val catatan = listOf(
+            catat(0, WaktuMakan.SARAPAN, POKOK, SAYUR, BUAH, HEWANI, NABATI, suplemen = true),
+            catat(1, WaktuMakan.SARAPAN, POKOK, SAYUR, HEWANI, NABATI, suplemen = true)
+        )
+        val pesan = rekapMingguan(hariIni, catatan, adaArahanSuplemen = true).pesan
+        assertEquals("Makanan pokok tercatat 2 hari minggu ini. Buah bisa ditambah lagi!", pesan)
+    }
+
+    @Test
+    fun pesanSuplemenTidakMenyuruhMenambah() {
+        val catatan = listOf(catat(0, WaktuMakan.SARAPAN, POKOK, SAYUR, BUAH, HEWANI, NABATI))
+        val pesan = rekapMingguan(hariIni, catatan, adaArahanSuplemen = true).pesan
+        assertTrue(pesan!!.endsWith("Jangan lupa suplemen sesuai arahan nakes."))
+    }
+
+    @Test
+    fun mingguKosongTanpaPesan() {
+        val m = rekapMingguan(hariIni, emptyList(), adaArahanSuplemen = true)
+        assertNull(m.pesan)
+        assertNull(m.rataRata)
+        assertEquals(0, m.hariTercatat)
+    }
+
+    @Test
+    fun akhirMingguMundur() {
+        assertEquals(hariIni, akhirMinggu(hariIni, 0))
+        assertEquals(hariIni.minusDays(14), akhirMinggu(hariIni, 2))
+    }
+
+    @Test
+    fun filterStatusKelengkapan() {
+        val harian = ringkasHarian(lengkap + catat(1, WaktuMakan.SARAPAN, POKOK), adaArahanSuplemen = true)
+        assertEquals(2, harian.filter { FilterStatus.SEMUA.cocok(it) }.size)
+        assertEquals(listOf(hariIni), harian.filter { FilterStatus.LENGKAP.cocok(it) }.map { it.tanggal })
+        assertEquals(listOf(hariIni.minusDays(1)), harian.filter { FilterStatus.BELUM_LENGKAP.cocok(it) }.map { it.tanggal })
+    }
+
+    @Test
+    fun dataSimulasiTujuhHariDanValid() {
+        val data = dataSimulasi(hariIni, waktuDibuat = 1L)
+        assertEquals(7, data.map { it.tanggal }.distinct().size)
+        assertTrue(data.all { it.tanggal <= hariIni && it.tanggal >= hariIni.minusDays(6) })
+        // Tidak ada Sarapan/Siang/Malam ganda pada tanggal yang sama
+        val utama = data.filter { !it.waktu.bolehBerulang }.map { it.tanggal to it.waktu }
+        assertEquals(utama.size, utama.distinct().size)
+        assertTrue(data.all { c -> c.porsi.values.all { it in PORSI_MIN..PORSI_MAKS } })
+    }
+}

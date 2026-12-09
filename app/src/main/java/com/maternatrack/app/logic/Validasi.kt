@@ -46,12 +46,25 @@ fun validasiPorsi(teks: String): String? {
     }
 }
 
-fun validasiCatatan(input: FormInput, semua: List<CatatanMakan>, hariIni: LocalDate): HasilValidasi {
+/**
+ * Memeriksa seluruh isi formulir.
+ * - [semua]: catatan yang sudah tersimpan (cukup yang setanggal) untuk mencegah waktu makan ganda.
+ * - [idDiubah]: id catatan yang sedang diubah, supaya catatan itu tidak dianggap duplikat dirinya sendiri.
+ * - [tanggalAsli]: tanggal lama catatan yang diubah. Tanggal ini tetap boleh dipakai walaupun sudah
+ *   lewat dari 7 hari terakhir, agar catatan lama tetap bisa diperbaiki isinya.
+ */
+fun validasiCatatan(
+    input: FormInput,
+    semua: List<CatatanMakan>,
+    hariIni: LocalDate,
+    idDiubah: Long? = null,
+    tanggalAsli: LocalDate? = null
+): HasilValidasi {
     val error = mutableMapOf<FieldForm, String>()
 
     if (input.tanggal.isAfter(hariIni)) {
         error[FieldForm.TANGGAL] = "Tanggal tidak boleh di masa depan"
-    } else if (input.tanggal.isBefore(hariIni.minusDays(HARI_MUNDUR_MAKS))) {
+    } else if (input.tanggal != tanggalAsli && input.tanggal.isBefore(hariIni.minusDays(HARI_MUNDUR_MAKS))) {
         error[FieldForm.TANGGAL] = "Pilih tanggal dalam ${HARI_MUNDUR_MAKS + 1} hari terakhir"
     }
 
@@ -59,7 +72,7 @@ fun validasiCatatan(input: FormInput, semua: List<CatatanMakan>, hariIni: LocalD
     if (waktu == null) {
         error[FieldForm.WAKTU] = "Pilih waktu makan"
     } else if (!waktu.bolehBerulang &&
-        semua.any { it.tanggal == input.tanggal && it.waktu == waktu }
+        semua.any { it.id != idDiubah && it.tanggal == input.tanggal && it.waktu == waktu }
     ) {
         error[FieldForm.WAKTU] = "${waktu.label} tanggal ini sudah dicatat"
     }
@@ -85,4 +98,13 @@ fun FormInput.keCatatan(id: Long): CatatanMakan = CatatanMakan(
     porsi = porsiTeks.mapValues { it.value.trim().toInt() },
     minumSuplemen = minumSuplemen,
     cerita = cerita.trim()
+)
+
+/** Kebalikan [keCatatan]: memuat catatan lama ke formulir ubah. */
+fun CatatanMakan.keFormInput(): FormInput = FormInput(
+    tanggal = tanggal,
+    waktu = waktu,
+    porsiTeks = porsi.mapValues { it.value.toString() },
+    minumSuplemen = minumSuplemen,
+    cerita = cerita
 )

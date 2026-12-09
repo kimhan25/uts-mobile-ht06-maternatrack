@@ -98,4 +98,46 @@ class ValidasiTest {
         assertEquals(mapOf(POKOK to 2), catatan.porsi)
         assertEquals("mual berkurang", catatan.cerita)
     }
+
+    // ---- Mode ubah (UAS) ----
+
+    @Test
+    fun ubahCatatanSendiriBukanDuplikat() {
+        // Sarapan id 1 diubah porsinya: waktu Sarapan miliknya sendiri tidak boleh dianggap ganda
+        val h = validasiCatatan(form(porsi = mapOf(POKOK to "2")), listOf(sarapan27), hariIni, idDiubah = 1)
+        assertTrue(h.valid)
+    }
+
+    @Test
+    fun ubahKeWaktuYangSudahAdaDitolak() {
+        val siang27 = sarapan27.copy(id = 2, waktu = WaktuMakan.SIANG)
+        // Catatan Siang (id 2) diubah menjadi Sarapan, padahal Sarapan (id 1) sudah ada
+        val h = validasiCatatan(form(waktu = WaktuMakan.SARAPAN), listOf(sarapan27, siang27), hariIni, idDiubah = 2)
+        assertEquals("Sarapan tanggal ini sudah dicatat", h.errorField[FieldForm.WAKTU])
+    }
+
+    @Test
+    fun ubahCatatanLamaTanggalAsliTetapBoleh() {
+        val lama = hariIni.minusDays(30)
+        val h = validasiCatatan(form(tanggal = lama), emptyList(), hariIni, idDiubah = 5, tanggalAsli = lama)
+        assertFalse(FieldForm.TANGGAL in h.errorField)
+    }
+
+    @Test
+    fun ubahKeTanggalLamaLainDitolak() {
+        val asli = hariIni.minusDays(30)
+        val h = validasiCatatan(form(tanggal = asli.minusDays(1)), emptyList(), hariIni, idDiubah = 5, tanggalAsli = asli)
+        assertEquals("Pilih tanggal dalam 7 hari terakhir", h.errorField[FieldForm.TANGGAL])
+    }
+
+    @Test
+    fun catatanDimuatKembaliKeForm() {
+        val c = CatatanMakan(3, hariIni, WaktuMakan.MALAM, mapOf(POKOK to 2, SAYUR to 1), true, "Enak")
+        val input = c.keFormInput()
+        assertEquals(mapOf(POKOK to "2", SAYUR to "1"), input.porsiTeks)
+        assertEquals(WaktuMakan.MALAM, input.waktu)
+        assertTrue(input.minumSuplemen)
+        // Bolak-balik form -> catatan menghasilkan isi yang sama
+        assertEquals(c, input.keCatatan(id = 3))
+    }
 }

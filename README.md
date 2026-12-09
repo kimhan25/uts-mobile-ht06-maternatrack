@@ -27,13 +27,13 @@ Ibu hamil dianjurkan makan beragam: makanan pokok, lauk hewani, lauk nabati, say
 | Layar | Isi |
 |---|---|
 | **Dashboard** | Nama dan deskripsi aplikasi, Piring hari ini (cincin persen + 6 kelompok), tombol "Catat Makan" (form otomatis memilih waktu makan berikutnya, tetapi tanggal dan waktu makan tetap bisa diganti), **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
-| **Riwayat** (daftar) | Grafik batang kelengkapan per minggu (panah untuk minggu lain) dan pesan mingguan. Di bawahnya **seluruh catatan** dari yang terbaru, dikelompokkan per bulan dengan judul bulan yang menempel saat digulir beserta jumlah catatannya. **Filter tanggal**: ketuk batang grafik atau tombol "Pilih tanggal" (kalender). **Filter status**: Semua, Lengkap, Belum lengkap. Ketuk kepala kartu untuk rincian hari, ketuk baris waktu makan untuk Detail, empty state |
+| **Riwayat** (daftar) | Grafik batang kelengkapan per minggu (panah untuk minggu lain) dan pesan mingguan. Di bawahnya **seluruh catatan** dari yang terbaru, dikelompokkan per bulan dengan judul bulan yang menempel saat digulir beserta jumlah catatannya. Setiap kartu hari langsung menampilkan isi tiap waktu makan (kelompok dan porsi, suplemen, cerita), jadi catatan bisa dibaca tanpa membukanya satu per satu; ketuk satu waktu makan untuk mengubah atau menghapusnya. **Filter tanggal**: ketuk batang grafik atau tombol "Pilih tanggal" (kalender ringkas dengan titik pada tanggal yang punya catatan). **Filter status**: Semua, Lengkap, Belum lengkap. Empty state |
 | **Form tambah/ubah** | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita. Validasi dengan pesan di bawah field. Mode ubah memuat data lama. Batal meminta konfirmasi jika ada perubahan |
 | **Detail** | Seluruh informasi satu catatan, kelengkapan hari itu, waktu dicatat/diubah, tombol Ubah dan Hapus (dialog konfirmasi) |
 | **Edukasi** | Materi unggulan yang menyesuaikan komponen paling sering terlewat, filter kategori, 7 materi singkat |
-| Profil Bunda | Nama panggilan (dipakai di sapaan Beranda), hari perkiraan lahir (HPL) dengan usia kehamilan dan bilah trimester, arahan suplemen dari nakes, informasi aplikasi; semua tersimpan |
+| Profil Bunda | Nama panggilan (dipakai di sapaan Beranda), HPL opsional (jika diisi muncul usia kehamilan dan bilah trimester), arahan suplemen dari nakes, informasi aplikasi; semua tersimpan |
 | Umpan balik | Toast "Sarapan tercatat" / "Makan siang diperbarui" / "Makan siang dihapus" + Urungkan, pop-up "Hebat, Bunda!" saat hari ini lengkap |
-| Navigasi tab | Beranda, Riwayat, dan Edukasi bisa digeser ke samping (pager) atau dipilih di navbar. Kapsul penanda tab mengikuti jari saat digeser; ikon profil membuka Profil Bunda. Navbar bersembunyi saat menggulir ke bawah dan muncul lagi di puncak atau akhir daftar |
+| Navigasi tab | Beranda, Riwayat, dan Edukasi bisa digeser ke samping (pager) atau dipilih di navbar. Kapsul penanda tab mengikuti jari saat digeser; ikon profil (ukuran sama dengan ikon tab) membuka Profil Bunda. Navbar bersembunyi saat menggulir ke bawah dan muncul lagi di puncak atau akhir daftar |
 | Sentuhan | Semua kartu dan baris yang bisa diketuk memberi riak dan sedikit mengecil saat ditekan |
 
 ## Teknologi dan arsitektur
@@ -52,7 +52,7 @@ app/src/main/java/com/maternatrack/app/
   data/                        Entity, DAO, Database, Converters, Repository, pengaturan
   model/Model.kt               enum dan data class domain
   logic/                       Ringkasan, Rekap, Validasi, Edukasi, MateriEdukasi, Tanggal, DataSimulasi
-  ui/MaternaTrackApp.kt        NavHost, navbar, toast, pop-up, lembar Profil dan rincian hari
+  ui/MaternaTrackApp.kt        NavHost dengan pager tiga tab, navbar, toast, pop-up, lembar Profil
   ui/navigasi/Rute.kt          rute Navigation Compose
   ui/beranda|riwayat|form|detail|edukasi/   layar + ViewModel masing-masing
   ui/components/               komponen Compose bersama

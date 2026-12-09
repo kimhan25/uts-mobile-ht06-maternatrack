@@ -7,13 +7,13 @@ Desain visual mengikuti file pen.dev [`docs/design/maternatrack.pen`](../design/
 | No | Layar | Rute | Komponen |
 |---|---|---|---|
 | 1 | Dashboard edukasi maternal | `Rute.Utama`, halaman 1 | Nama dan deskripsi aplikasi, sapaan dengan nama panggilan, Piring hari ini, tombol "Catat Makan", Rekap 7 Hari (cincin persentase checklist, jumlah komponen tercatat, grid komponen × tanggal, komponen paling sering terlewat, tautan "Lihat N catatan"), kartu Tahukah Bunda, tautan ke Edukasi |
-| 2 | Daftar checklist harian | `Rute.Utama`, halaman 2 | Kartu mingguan (navigasi minggu, grafik batang, pesan mingguan), tombol "Pilih tanggal", chip filter status, `LazyColumn` seluruh catatan dengan judul bulan menempel (`stickyHeader`) dan jumlah catatan per bulan, empty state, akses ke Detail dan rincian hari |
+| 2 | Daftar checklist harian | `Rute.Utama`, halaman 2 | Kartu mingguan (navigasi minggu, grafik batang, pesan mingguan), tombol "Pilih tanggal", chip filter status, `LazyColumn` seluruh catatan dengan judul bulan menempel (`stickyHeader`) dan jumlah catatan per bulan, isi tiap waktu makan (chip kelompok + porsi, suplemen, cerita) langsung di kartu hari, empty state, akses ke Detail |
 | 3 | Form tambah/ubah | `Rute.Form(id)` | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita; validasi dan pesan kesalahan; tombol Batal dan Simpan; memuat data lama saat ubah |
 | 4 | Detail checklist | `Rute.Detail(id)` | Waktu makan, tanggal, 5 kelompok + porsi, status suplemen, cerita, kelengkapan hari itu, waktu dicatat/diubah; tombol Ubah dan Hapus (dialog konfirmasi) |
 | 5 | Edukasi | `Rute.Utama`, halaman 3 | Materi unggulan, filter kategori, daftar materi |
 | 6 | Materi | `Rute.Materi(id)` | Isi satu materi dan batas keselamatan |
 
-Lembar bawah dan dialog (bukan rute): **Profil Bunda** (nama panggilan, HPL dan usia kehamilan, arahan suplemen, info aplikasi), **Rincian hari** (total porsi per kelompok, kartu per waktu makan), dan **Kalender** (`DialogKalender`, dipakai bersama oleh form dan Riwayat, selalu berbahasa Indonesia).
+Lembar bawah dan dialog (bukan rute): **Profil Bunda** (nama panggilan, HPL opsional dan usia kehamilan, arahan suplemen, info aplikasi) dan **Kalender** (`DialogKalender`: kalender ringkas buatan sendiri, berbahasa Indonesia, mulai Senin, titik berwarna pada tanggal yang punya catatan; dipakai Riwayat dan Profil). Form tidak memakai kalender karena seluruh tanggal yang boleh dicatat (7 hari terakhir) sudah tampil di strip tanggal.
 
 ## Alur navigasi
 
@@ -29,10 +29,8 @@ flowchart LR
     B -- Paling sering terlewat --> M[Materi]
     B -- Lihat materi --> E
     R -- ketuk waktu makan --> D[Detail]
-    R -- kepala kartu --> S((Rincian hari))
     R -- Pilih tanggal --> K((Kalender))
-    K -- Tampilkan --> R
-    S -- ketuk waktu makan --> D
+    K -- ketuk tanggal --> R
     R -- empty state --> F
     D -- Ubah Catatan --> FU[Form ubah]
     D -- Hapus + konfirmasi --> R
@@ -78,7 +76,7 @@ Database `maternatrack.db`, versi 1, skema diekspor ke [`app/schemas`](../../app
 | `observeAll(): Flow` | Read all | Dashboard, Edukasi, penanda form |
 | `getById`, `observeById(): Flow` | Read by ID | Form ubah, Detail |
 | `getByTanggal` | Read | Validasi waktu makan ganda, persentase setelah simpan |
-| `observeByRentang(awal, akhir): Flow` | Read (filter tanggal) | Riwayat per minggu, rincian hari |
+| `observeByRentang(awal, akhir): Flow` | Read (filter tanggal) | Grafik minggu dan filter satu tanggal di Riwayat |
 | `observeTanggalPertama` | Read | Batas navigasi minggu dan batas awal kalender Riwayat |
 | `observeCount` | Read | Instrumented test (jumlah baris) |
 | `update` | Update | Form ubah |

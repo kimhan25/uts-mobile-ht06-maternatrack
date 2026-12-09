@@ -2,7 +2,6 @@ package com.maternatrack.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,10 +29,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -157,9 +154,9 @@ private fun ItemTotal(gambar: Int, label: String, warnaMid: Color, keterangan: S
 private fun KartuWaktuDetail(c: CatatanMakan, onKlik: () -> Unit) {
     Column(
         Modifier
+            .fillMaxWidth()
+            .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Buka detail ${c.waktu.label}", onClick = onKlik)
             .kartu()
-            .clip(RoundedCornerShape(MtRadius.Lg))
-            .clickable(role = Role.Button, onClickLabel = "Buka detail ${c.waktu.label}", onClick = onKlik)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

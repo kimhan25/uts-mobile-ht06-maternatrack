@@ -1,5 +1,6 @@
 package com.maternatrack.app.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maternatrack.app.MainActivity
@@ -59,7 +61,10 @@ class AlurCrudTest {
         compose.onNodeWithContentDescription("Riwayat").performClick()
         tunggu("1 waktu makan dicatat")
         compose.onNodeWithText("1 catatan").assertExists()
-        compose.onNode(hasText("Sarapan") and hasClickAction()).performScrollTo().performClick()
+        // Aksi klik lewat semantics: baris bisa saja tepat di bawah navbar mengambang
+        compose.onNode(hasText("Sarapan") and hasClickAction())
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         tunggu("Detail Catatan")
         compose.onNodeWithText("1 porsi").assertExists()
 

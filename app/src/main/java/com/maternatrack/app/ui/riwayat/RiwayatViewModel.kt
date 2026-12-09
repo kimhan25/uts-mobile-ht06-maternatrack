@@ -12,6 +12,7 @@ import com.maternatrack.app.logic.rekapMingguan
 import com.maternatrack.app.logic.ringkasHarian
 import com.maternatrack.app.model.RingkasanHarian
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +20,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+
+/** Kelompok kartu hari dalam satu bulan; judul bulannya menempel di atas saat digulir. */
+data class BulanRiwayat(val bulan: YearMonth, val hari: List<RingkasanHarian>) {
+    val jumlahCatatan: Int get() = hari.sumOf { it.catatan.size }
+}
 
 data class RiwayatState(
     val hariIni: LocalDate,
@@ -28,22 +33,22 @@ data class RiwayatState(
     val rekap: RekapMingguan,
     val filter: FilterStatus,
     val tanggalDipilih: LocalDate?,
-    /** Kartu hari yang lolos filter tanggal dan status. */
-    val hari: List<RingkasanHarian>,
-    /** Jumlah hari bercatatan di rentang tanggal sebelum filter status (untuk pesan kosong). */
-    val hariDalamRentang: Int,
-    /** Jumlah catatan makan pada kartu yang tampil. */
-    val jumlahCatatan: Int,
+    /** Kartu hari yang lolos filter tanggal dan status, dikelompokkan per bulan (terbaru dulu). */
+    val bulan: List<BulanRiwayat>,
+    /** Jumlah hari bercatatan sebelum filter status (untuk membedakan pesan kosong). */
+    val hariSebelumFilterStatus: Int,
     val bisaMaju: Boolean,
     val bisaMundur: Boolean,
     /** Tanggal catatan paling awal; batas bawah kalender. Null jika database kosong. */
     val tanggalPertama: LocalDate?
 ) {
     val databaseKosong: Boolean get() = tanggalPertama == null
+    val jumlahCatatan: Int get() = bulan.sumOf { it.jumlahCatatan }
 }
 
 /**
- * Filter tanggal (minggu yang dibuka, batang grafik yang diketuk, atau tanggal dari kalender)
+ * Riwayat menampilkan seluruh catatan sekaligus, dari yang terbaru. Grafik di atas merangkum
+ * satu minggu dan bisa digeser per minggu. Filter tanggal (batang grafik atau kalender)
  * diterapkan di database lewat query BETWEEN; filter status kelengkapan diterapkan pada
  * ringkasan harian karena status baru diketahui setelah semua waktu makan dalam sehari digabung.
  */
@@ -59,30 +64,35 @@ class RiwayatViewModel(
 
     private val catatanMinggu = mundur.flatMapLatest { m ->
         val akhir = akhirMinggu(LocalDate.now(), m)
-        catatanRepository.catatanDalamRentang(akhir.minusDays(PANJANG_MINGGU - 1), akhir).map { m to it }
+        catatanRepository.catatanDalamRentang(akhir.minusDays(PANJANG_MINGGU - 1), akhir)
+    }
+
+    // Tanpa tanggal dipilih: semua catatan; dengan tanggal: query BETWEEN satu hari
+    private val catatanDaftar = tanggalDipilih.flatMapLatest { t ->
+        if (t == null) catatanRepository.semuaCatatan else catatanRepository.catatanDalamRentang(t, t)
     }
 
     val state: StateFlow<RiwayatState?> = combine(
-        catatanMinggu,
-        tanggalDipilih,
+        combine(catatanMinggu, catatanDaftar, ::Pair),
+        combine(mundur, tanggalDipilih, ::Pair),
         filter,
         pengaturanRepository.adaArahanSuplemen,
         catatanRepository.tanggalPertama
-    ) { (m, catatan), dipilih, f, ada, pertama ->
+    ) { (minggu, daftar), (m, dipilih), f, ada, pertama ->
         val hariIni = LocalDate.now()
-        val rekap = rekapMingguan(akhirMinggu(hariIni, m), catatan, ada)
-        val harian = ringkasHarian(catatan, ada)
-        val dalamRentang = if (dipilih == null) harian else harian.filter { it.tanggal == dipilih }
-        val lolos = dalamRentang.filter { f.cocok(it) }
+        val rekap = rekapMingguan(akhirMinggu(hariIni, m), minggu, ada)
+        val harian = ringkasHarian(daftar, ada)
+        val lolos = harian.filter { f.cocok(it) }
         RiwayatState(
             hariIni = hariIni,
             mundur = m,
             rekap = rekap,
             filter = f,
             tanggalDipilih = dipilih,
-            hari = lolos,
-            hariDalamRentang = dalamRentang.size,
-            jumlahCatatan = lolos.sumOf { it.catatan.size },
+            bulan = lolos
+                .groupBy { YearMonth.from(it.tanggal) }
+                .map { (bulan, hari) -> BulanRiwayat(bulan, hari) },
+            hariSebelumFilterStatus = harian.size,
             bisaMaju = m > 0,
             bisaMundur = pertama != null && pertama < rekap.awal,
             tanggalPertama = pertama
@@ -91,20 +101,18 @@ class RiwayatViewModel(
 
     fun mingguSebelumnya() {
         mundur.value += 1
-        tanggalDipilih.value = null
     }
 
     fun mingguBerikutnya() {
         if (mundur.value > 0) mundur.value -= 1
-        tanggalDipilih.value = null
     }
 
-    /** Mengetuk batang yang sama dua kali mengembalikan tampilan satu minggu penuh. */
+    /** Mengetuk batang yang sama dua kali kembali menampilkan semua tanggal. */
     fun pilihTanggal(tanggal: LocalDate) {
         tanggalDipilih.value = if (tanggalDipilih.value == tanggal) null else tanggal
     }
 
-    /** Dari kalender: buka minggu yang memuat [tanggal] lalu tampilkan tanggal itu saja. */
+    /** Dari kalender: grafik pindah ke minggu yang memuat [tanggal], daftar hanya tanggal itu. */
     fun lompatKeTanggal(tanggal: LocalDate) {
         val selisih = ChronoUnit.DAYS.between(tanggal, LocalDate.now()).coerceAtLeast(0)
         mundur.value = (selisih / PANJANG_MINGGU).toInt()

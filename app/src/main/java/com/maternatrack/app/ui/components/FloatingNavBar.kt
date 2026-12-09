@@ -179,19 +179,22 @@ private fun ItemTab(tab: TabUtama, aktif: Boolean, onKlik: () -> Unit) {
     }
 }
 
-/** Padding isi layar utama: kiri-kanan 20dp, bawah memberi ruang untuk navbar mengambang. */
+/**
+ * Padding isi layar utama: kiri-kanan 20dp. Bawah = jarak navbar dari tepi (12dp) + tinggi navbar
+ * + 16dp, sehingga kartu terakhir berhenti tepat di atas navbar tanpa ruang putih berlebih.
+ */
 @Composable
 fun paddingLayarUtama(): PaddingValues {
     val bawah = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return PaddingValues(start = 20.dp, end = 20.dp, bottom = bawah + TinggiNavBar + 36.dp)
+    return PaddingValues(start = 20.dp, end = 20.dp, bottom = bawah + 12.dp + TinggiNavBar + 16.dp)
 }
 
 /**
  * Kerangka layar utama (Beranda, Riwayat, Edukasi): satu LazyColumn yang di layar lebar
- * tetap selebar ponsel dan berada di tengah.
+ * tetap selebar ponsel dan berada di tengah. [jarak] = jarak antar item.
  */
 @Composable
-fun LayarUtama(listState: LazyListState, content: LazyListScope.() -> Unit) {
+fun LayarUtama(listState: LazyListState, jarak: Dp = 24.dp, content: LazyListScope.() -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             state = listState,
@@ -200,7 +203,7 @@ fun LayarUtama(listState: LazyListState, content: LazyListScope.() -> Unit) {
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
             contentPadding = paddingLayarUtama(),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(jarak),
             content = content
         )
     }

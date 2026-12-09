@@ -2,7 +2,6 @@ package com.maternatrack.app.ui.beranda
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,10 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +49,7 @@ import com.maternatrack.app.ui.components.PiringHariIniCard
 import com.maternatrack.app.ui.components.TombolUtama
 import com.maternatrack.app.ui.components.gambar
 import com.maternatrack.app.ui.components.kartu
+import com.maternatrack.app.ui.components.ketukTekan
 import com.maternatrack.app.ui.components.namaJudul
 import com.maternatrack.app.ui.components.warna
 import com.maternatrack.app.ui.theme.MtColor
@@ -211,8 +209,7 @@ private fun BarisGrid(baris: BarisKomponen, hariTercatat: Int, onKlik: () -> Uni
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(MtRadius.Xs))
-            .clickable(role = Role.Button, onClickLabel = "Baca materi ${k.label}", onClick = onKlik)
+            .ketukTekan(RoundedCornerShape(MtRadius.Xs), onClickLabel = "Baca materi ${k.label}", onClick = onKlik)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${k.label}, tercatat ${baris.jumlahTercatat} dari $hariTercatat hari"
             }
@@ -255,9 +252,8 @@ private fun SeringTerlewat(terlewat: KomponenTerlewat, onKlik: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(MtRadius.Md))
+            .ketukTekan(RoundedCornerShape(MtRadius.Md), onClickLabel = "Baca materi ${terlewat.komponen.label}", onClick = onKlik)
             .background(lerp(warna.mid, Color.White, 0.55f))
-            .clickable(role = Role.Button, onClickLabel = "Baca materi ${terlewat.komponen.label}", onClick = onKlik)
             .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

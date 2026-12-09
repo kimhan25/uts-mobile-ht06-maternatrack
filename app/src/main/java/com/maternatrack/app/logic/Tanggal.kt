@@ -2,6 +2,7 @@ package com.maternatrack.app.logic
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 private val NAMA_HARI = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
@@ -28,6 +29,9 @@ fun formatKartu(t: LocalDate, hariIni: LocalDate): String {
 
 /** "26 Okt" */
 fun formatPendek(t: LocalDate) = "${t.dayOfMonth} ${bulanPendek(t)}"
+
+/** "Desember 2026" */
+fun formatBulanPanjang(b: YearMonth) = "${NAMA_BULAN[b.monthValue - 1]} ${b.year}"
 
 /** "Okt 2026" */
 fun formatBulan(t: LocalDate) = "${bulanPendek(t)} ${t.year}"

@@ -2,8 +2,6 @@ package com.maternatrack.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,10 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.logic.formatKartu
 import com.maternatrack.app.model.CatatanMakan
@@ -43,8 +39,8 @@ import com.maternatrack.app.ui.theme.warnaTrack
 import java.time.LocalDate
 
 /**
- * Kartu satu hari: cincin persentase, tanggal, chip status, lalu baris per waktu makan.
- * Setiap baris bisa diketuk untuk membuka detail catatan itu; tombol bawah membuka rincian hari.
+ * Kartu satu hari: kepala kartu (cincin persentase, tanggal, chip status) membuka rincian hari,
+ * lalu tiap baris waktu makan membuka detail catatan itu.
  */
 @Composable
 fun RiwayatHariCard(
@@ -57,10 +53,20 @@ fun RiwayatHariCard(
     Column(
         modifier
             .kartu()
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .ketukTekan(
+                    RoundedCornerShape(MtRadius.Md),
+                    onClickLabel = "Rincian ${formatKartu(ringkasan.tanggal, hariIni)}",
+                    skalaTekan = 0.98f,
+                    onClick = onRincianHari
+                )
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             CincinProgres(ringkasan.persentase)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -74,21 +80,8 @@ fun RiwayatHariCard(
             }
             ChipStatus(ringkasan)
         }
-        HorizontalDivider(thickness = 1.dp, color = MtColor.Line)
-        Column {
-            for (c in ringkasan.catatan) BarisWaktu(c, onKlik = { onBukaCatatan(c.id) })
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(44.dp)
-                .clip(RoundedCornerShape(MtRadius.Sm))
-                .border(1.5.dp, MtColor.Line, RoundedCornerShape(MtRadius.Sm))
-                .clickable(role = Role.Button, onClick = onRincianHari),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("Lihat detail", style = isi(13, 800), color = MtColor.Ink)
-        }
+        HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), thickness = 1.dp, color = MtColor.Line)
+        for (c in ringkasan.catatan) BarisWaktu(c, onKlik = { onBukaCatatan(c.id) })
     }
 }
 
@@ -111,10 +104,9 @@ private fun BarisWaktu(c: CatatanMakan, onKlik: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(MtRadius.Sm))
-            .clickable(role = Role.Button, onClickLabel = "Buka detail ${c.waktu.label}", onClick = onKlik)
-            .padding(vertical = 4.dp),
+            .heightIn(min = 52.dp)
+            .ketukTekan(RoundedCornerShape(MtRadius.Sm), onClickLabel = "Buka detail ${c.waktu.label}", onClick = onKlik)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Image(painterResource(c.waktu.gambar), null, Modifier.size(28.dp))

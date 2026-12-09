@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -109,10 +110,10 @@ fun PegangSheet() {
 
 /** Tombol mengecil sedikit saat ditekan; skala dibaca di graphicsLayer agar tidak recompose per frame. */
 @Composable
-private fun Modifier.mengecilSaatDitekan(sumber: MutableInteractionSource): Modifier {
+private fun Modifier.mengecilSaatDitekan(sumber: MutableInteractionSource, skalaTekan: Float = 0.96f): Modifier {
     val ditekan by sumber.collectIsPressedAsState()
     val skala = animateFloatAsState(
-        if (ditekan) 0.96f else 1f,
+        if (ditekan) skalaTekan else 1f,
         spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "skalaTekan"
     )
@@ -120,4 +121,29 @@ private fun Modifier.mengecilSaatDitekan(sumber: MutableInteractionSource): Modi
         scaleX = skala.value
         scaleY = skala.value
     }
+}
+
+/**
+ * Kartu atau baris yang bisa diketuk: riak sesuai [bentuk] dan sedikit mengecil saat ditekan,
+ * lalu memantul kembali. Dipakai seragam di semua daftar agar umpan balik sentuhan konsisten.
+ */
+@Composable
+fun Modifier.ketukTekan(
+    bentuk: Shape,
+    onClickLabel: String? = null,
+    role: Role = Role.Button,
+    skalaTekan: Float = 0.97f,
+    onClick: () -> Unit
+): Modifier {
+    val sumber = remember { MutableInteractionSource() }
+    return this
+        .mengecilSaatDitekan(sumber, skalaTekan)
+        .clip(bentuk)
+        .clickable(
+            interactionSource = sumber,
+            indication = ripple(),
+            role = role,
+            onClickLabel = onClickLabel,
+            onClick = onClick
+        )
 }

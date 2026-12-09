@@ -37,4 +37,10 @@ class TanggalTest {
         val millis = LocalDateTime.parse("2026-10-27T07:05").toInstant(ZoneOffset.UTC).toEpochMilli()
         assertEquals("27 Okt 2026, 07.05", formatWaktuSimpan(millis, ZoneOffset.UTC))
     }
+
+    @Test
+    fun bulanPanjang() {
+        assertEquals("Desember 2026", formatBulanPanjang(java.time.YearMonth.of(2026, 12)))
+        assertEquals("Januari 2027", formatBulanPanjang(java.time.YearMonth.of(2027, 1)))
+    }
 }

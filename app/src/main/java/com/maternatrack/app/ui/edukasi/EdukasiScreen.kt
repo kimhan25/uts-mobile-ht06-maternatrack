@@ -2,7 +2,6 @@ package com.maternatrack.app.ui.edukasi
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +44,7 @@ import com.maternatrack.app.ui.components.ChipFilter
 import com.maternatrack.app.ui.components.JudulLayar
 import com.maternatrack.app.ui.components.LayarUtama
 import com.maternatrack.app.ui.components.kartu
+import com.maternatrack.app.ui.components.ketukTekan
 import com.maternatrack.app.ui.theme.MtColor
 import com.maternatrack.app.ui.theme.MtRadius
 import com.maternatrack.app.ui.theme.isi
@@ -92,9 +91,8 @@ private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 188.dp)
-            .clip(RoundedCornerShape(MtRadius.Lg))
+            .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Baca ${materi.judul}", skalaTekan = 0.98f, onClick = onKlik)
             .background(warna.mid)
-            .clickable(role = Role.Button, onClickLabel = "Baca ${materi.judul}", onClick = onKlik)
     ) {
         // Dekorasi mengikuti tinggi kartu; tinggi kartu ditentukan oleh teks agar judul panjang tetap muat
         Box(Modifier.matchParentSize()) {
@@ -155,9 +153,9 @@ private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit) {
 private fun KartuMateri(materi: Materi, onKlik: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
+            .fillMaxWidth()
+            .ketukTekan(RoundedCornerShape(MtRadius.Lg), onClickLabel = "Baca ${materi.judul}", onClick = onKlik)
             .kartu()
-            .clip(RoundedCornerShape(MtRadius.Lg))
-            .clickable(role = Role.Button, onClick = onKlik)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

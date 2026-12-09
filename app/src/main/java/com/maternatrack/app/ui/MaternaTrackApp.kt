@@ -100,7 +100,7 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
     var pesan by remember { mutableStateOf<PesanOperasi?>(null) }
     LaunchedEffect(pesan) {
         val p = pesan ?: return@LaunchedEffect
-        delay(if (p is PesanOperasi.Dihapus) 4500 else 2500)
+        delay(if (p is PesanOperasi.Dihapus) 6000 else 2500)
         pesan = null
     }
     var popupLengkap by rememberSaveable { mutableStateOf(false) }
@@ -142,9 +142,17 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
         }
     }
     LaunchedEffect(tujuan) { navDiminta = true }
+    // Di puncak daftar navbar selalu tampil, termasuk setelah daftar digulir ke atas oleh aplikasi
+    val gulirAktif = when (tabAktif) {
+        TabUtama.BERANDA -> gulirBeranda
+        TabUtama.RIWAYAT -> gulirRiwayat
+        TabUtama.EDUKASI -> gulirEdukasi
+        null -> null
+    }
+    val diPuncak = gulirAktif?.canScrollBackward == false
     val keyboardTerbuka = WindowInsets.isImeVisible
     val geserNav = animateFloatAsState(
-        if (tabAktif != null && navDiminta && !keyboardTerbuka) 0f else 1f,
+        if (tabAktif != null && (navDiminta || diPuncak) && !keyboardTerbuka) 0f else 1f,
         spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
         label = "geserNav"
     )

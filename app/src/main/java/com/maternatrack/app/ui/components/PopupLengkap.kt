@@ -53,7 +53,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -179,7 +178,7 @@ private fun HeroMaskot() {
                 .background(MtColor.LemonMid, CircleShape)
         )
         Image(
-            painterResource(R.drawable.art_maskot),
+            ilustrasi(R.drawable.art_maskot),
             contentDescription = "Maskot Bunda bersorak",
             modifier = Modifier
                 .align(Alignment.TopCenter)

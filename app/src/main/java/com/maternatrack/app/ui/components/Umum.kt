@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -88,7 +87,7 @@ fun Bubble(
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(gambar),
+            painter = ilustrasi(gambar),
             contentDescription = null,
             modifier = Modifier.size(ukuranGambar).alpha(if (redup) 0.45f else 1f)
         )

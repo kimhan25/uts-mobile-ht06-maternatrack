@@ -84,7 +84,7 @@ Database `maternatrack.db`, versi 1, skema diekspor ke [`app/schemas`](../../app
 | `delete` | Delete | Hapus di Detail |
 | `deleteAll` | Delete | Instrumented test (mulai dari tabel kosong) |
 
-**Data simulasi (seed).** `MaternaTrackDatabase.buat()` memasang `RoomDatabase.Callback`. Di `onCreate`, yang hanya berjalan sekali saat file database dibuat, callback memasukkan sekitar 270 baris dari `dataSimulasi()` (90 hari terakhir, menu sehari-hari dengan benih acak tetap) di dalam transaksi pembuatan tabel. Database yang sudah berisi data pengguna tidak pernah disentuh. Seed bisa dimatikan lewat properti Gradle `-PisiDataSimulasi=false` (`BuildConfig.ISI_DATA_SIMULASI`).
+**Data per akun, tanpa seed.** Setiap akun Google memakai file database sendiri (`MaternaTrackDatabase.namaFileUntuk(uid)`, yaitu `maternatrack_<uid>.db`) dan file SharedPreferences sendiri (`pengaturan_<uid>`). Akun yang baru mendaftar mulai dari catatan kosong. Saat akun berganti, `AppContainer` membuka database dan pengaturan akun itu sebelum layar menerima akun baru; `CatatanRepository` menerima `StateFlow<MaternalNutritionDao>` sehingga semua `Flow` beralih otomatis lewat `flatMapLatest`. Database bersama `maternatrack.db` dari versi sebelum login, yang hanya berisi data simulasi, dihapus saat aplikasi dibuka.
 
 Pengaturan Profil (arahan suplemen, nama panggilan, HPL) hanya beberapa nilai tunggal, jadi disimpan di SharedPreferences (`PengaturanRepository`), bukan tabel. Usia kehamilan dihitung dari HPL oleh `logic/Kehamilan.kt` (280 hari, trimester 1 sampai minggu ke-13, trimester 2 minggu ke-14 sampai 27, trimester 3 mulai minggu ke-28).
 

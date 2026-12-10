@@ -48,7 +48,7 @@ Ibu hamil dianjurkan makan beragam setiap hari: makanan pokok, lauk hewani, lauk
 - Aplikasi bersifat **edukatif**: tidak menghitung kebutuhan energi klinis, tidak menentukan dosis suplemen, dan tidak mendiagnosis risiko kehamilan.
 - Suplemen hanya dicatat jika ada arahan tenaga kesehatan (diatur di Profil Bunda); tanpa arahan, suplemen tidak ikut dihitung.
 - Setiap materi diberi keterangan "Info edukasi umum, bukan saran medis."
-- Data bawaan adalah **data simulasi**, bukan data pasien nyata. Semua data tersimpan lokal di perangkat.
+- Tidak ada data bawaan: setiap akun mulai dari catatan kosong. Semua data tersimpan lokal di perangkat, terpisah per akun Google.
 
 ## Perubahan dari UTS ke UAS
 
@@ -129,7 +129,7 @@ Database `maternatrack.db` versi 1, skema diekspor ke [`app/schemas`](app/schema
 
 **DAO `MaternalNutritionDao`**: `insert`, `observeAll` (read all, `Flow`), `getById`/`observeById` (read by ID), `update`, `delete`, `observeByRentang` (filter tanggal `BETWEEN`), `getByTanggal`, `observeTanggalPertama`, `observeCount`, `deleteAll`.
 
-**Database `MaternaTrackDatabase`** dengan `TypeConverter` (`LocalDate` ↔ epoch day, `WaktuMakan` ↔ nama enum). `RoomDatabase.Callback.onCreate` mengisi sekitar 270 catatan simulasi dari 90 hari terakhir saat file database pertama kali dibuat; database yang sudah berisi tidak pernah ditimpa. Seed bisa dimatikan dengan `-PisiDataSimulasi=false`.
+**Database `MaternaTrackDatabase`** dengan `TypeConverter` (`LocalDate` ↔ epoch day, `WaktuMakan` ↔ nama enum). Setiap akun Google memakai file database sendiri (`maternatrack_<uid>.db`) dan file pengaturan sendiri, sehingga akun yang baru mendaftar mulai kosong dan catatan akun lain di ponsel yang sama tidak tercampur. Saat akun berganti, `AppContainer` membuka database akun itu lebih dulu, lalu semua `Flow` di `CatatanRepository` beralih otomatis (`flatMapLatest`).
 
 Arsitektur: `UI (Compose) → ViewModel → Repository → DAO → Room`. Rancangan lengkap ada di [`docs/uas/perancangan.md`](docs/uas/perancangan.md).
 
@@ -191,7 +191,7 @@ app/src/main/java/com/maternatrack/app/
   MainActivity.kt              memanggil MaternaTrackApp
   data/                        Entity, DAO, Database, Converters, Repository, pengaturan, akun (Firebase Auth)
   model/Model.kt               enum dan data class domain
-  logic/                       Ringkasan, Rekap, SusunRiwayat, Validasi, Kehamilan, Kenalan, Edukasi, MateriEdukasi, Tanggal, DataSimulasi
+  logic/                       Ringkasan, Rekap, SusunRiwayat, Validasi, Kehamilan, Kenalan, Edukasi, MateriEdukasi, Tanggal
   ui/MaternaTrackApp.kt        gerbang Masuk/Perkenalan, lalu NavHost dengan pager tiga tab, navbar, toast, pop-up, lembar Profil
   ui/masuk/                    layar Masuk (login Google) + MasukViewModel
   ui/kenalan/                  perkenalan tiga langkah setelah login pertama
@@ -208,15 +208,14 @@ app/src/androidTest/           instrumented test Room dan alur UI
 
 1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai. Berkas `app/google-services.json` (proyek Firebase dengan login Google aktif) harus ada; tanpanya build gagal.
 2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas yang memiliki Google Play Services dan akun Google. Login memerlukan internet; setelah masuk, aplikasi bisa dipakai tanpa internet.
-3. Pemasangan baru sudah berisi data simulasi 90 hari, jadi Dashboard, Riwayat, dan kalender langsung bisa dicoba. Jika aplikasi versi lama pernah terpasang, hapus dulu agar database dibuat ulang.
+3. Akun yang baru masuk mulai dari catatan kosong. Setelah perkenalan selesai, catat makan pertama lewat tombol Catat Makan di Dashboard.
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk,
                                        # diganti nama menjadi UAS_PemrogramanBergerak_HT06_MaternaTrack.apk
-./gradlew testDebugUnitTest            # 69 unit test
-./gradlew connectedDebugAndroidTest    # 13 instrumented test (mengosongkan database aplikasi di perangkat)
-./gradlew installDebug                 # pasang build debug (berisi data simulasi)
-./gradlew installDebug -PisiDataSimulasi=false   # pasang tanpa data simulasi (database kosong)
+./gradlew testDebugUnitTest            # 67 unit test
+./gradlew connectedDebugAndroidTest    # 12 instrumented test (mengosongkan database aplikasi di perangkat)
+./gradlew installDebug                 # pasang build debug
 ```
 
 ## Screenshot
@@ -250,8 +249,8 @@ Semua screenshot ada di [`docs/uas/screenshots/`](docs/uas/screenshots).
 |---|---|---|
 | Skenario minimum UAS | 16 | Semua lulus |
 | Skenario tambahan | 20 | Semua lulus |
-| Unit test JVM (`./gradlew testDebugUnitTest`) | 69 | Semua lulus |
-| Instrumented test (`./gradlew connectedDebugAndroidTest`): DAO Room, seed, alur CRUD, perkenalan | 13 | Semua lulus |
+| Unit test JVM (`./gradlew testDebugUnitTest`) | 67 | Semua lulus |
+| Instrumented test (`./gradlew connectedDebugAndroidTest`): DAO Room, data per akun, alur CRUD, perkenalan | 12 | Semua lulus |
 | Defect yang ditemukan selama pengujian | 47 | Semua diperbaiki |
 
 | No | Skenario minimum | Status |

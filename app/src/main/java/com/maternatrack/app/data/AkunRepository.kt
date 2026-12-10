@@ -42,19 +42,23 @@ sealed interface HasilMasuk {
  * cukup masuk sekali; [akun] langsung berisi akun tersebut saat aplikasi dibuka lagi.
  * Catatan makan tetap disimpan di Room (lokal), login hanya menandai siapa pemilik aplikasi.
  */
-class AkunRepository(context: Context) {
+class AkunRepository(
+    context: Context,
+    /** Dipanggil sebelum [akun] berubah, agar data milik akun baru sudah siap saat layar membacanya. */
+    private val saatAkunBerganti: (uid: String?) -> Unit = {}
+) {
 
     private val aplikasi = context.applicationContext
     private val auth = FirebaseAuth.getInstance()
 
-    private val _akun = MutableStateFlow(auth.currentUser?.keAkun())
+    private val _akun = MutableStateFlow(auth.currentUser?.keAkun().also { saatAkunBerganti(it?.uid) })
 
     /** Akun yang sedang masuk; null berarti layar Masuk yang tampil. */
     val akun: StateFlow<Akun?> = _akun.asStateFlow()
 
     init {
         // Ikut berubah bila sesi berakhir dari sisi Firebase (misalnya akun dinonaktifkan)
-        auth.addAuthStateListener { _akun.value = it.currentUser?.keAkun() }
+        auth.addAuthStateListener { setel(it.currentUser?.keAkun()) }
     }
 
     /**
@@ -79,7 +83,7 @@ class AkunRepository(context: Context) {
             }
             val idToken = GoogleIdTokenCredential.createFrom(kredensial.data).idToken
             val hasil = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-            _akun.value = hasil.user?.keAkun()
+            setel(hasil.user?.keAkun())
             HasilMasuk.Berhasil
         } catch (e: CancellationException) {
             throw e
@@ -96,10 +100,15 @@ class AkunRepository(context: Context) {
         }
     }
 
+    private fun setel(baru: Akun?) {
+        if (baru?.uid != _akun.value?.uid) saatAkunBerganti(baru?.uid)
+        _akun.value = baru
+    }
+
     /** Keluar dari Firebase dan melupakan pilihan akun, agar pemilih akun muncul lagi saat masuk. */
     suspend fun keluar() {
         auth.signOut()
-        _akun.value = null
+        setel(null)
         try {
             CredentialManager.create(aplikasi).clearCredentialState(ClearCredentialStateRequest())
         } catch (e: CancellationException) {

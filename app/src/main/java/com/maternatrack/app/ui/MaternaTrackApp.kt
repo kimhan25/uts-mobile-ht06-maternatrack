@@ -93,17 +93,17 @@ private sealed interface Tahap {
 
 /**
  * Gerbang aplikasi: tanpa akun tampil layar Masuk (login Google); akun yang belum pernah
- * berkenalan di ponsel ini diajak mengisi nama, usia kandungan, dan arahan suplemen; setelah itu
+ * berkenalan diajak mengisi nama, usia kandungan, dan arahan suplemen; setelah itu
  * aplikasi utama. Perpindahan tahap memudar lembut, bukan berganti mendadak.
  */
 @Composable
 fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaViewModel.Factory)) {
     val akun by appViewModel.akun.collectAsStateWithLifecycle()
-    val uidKenalan by appViewModel.uidKenalan.collectAsStateWithLifecycle()
+    val sudahKenalan by appViewModel.sudahKenalan.collectAsStateWithLifecycle()
     val tahap = akun.let {
         when {
             it == null -> Tahap.Masuk
-            it.uid != uidKenalan -> Tahap.Kenalan(it)
+            !sudahKenalan -> Tahap.Kenalan(it)
             else -> Tahap.Aplikasi
         }
     }
@@ -124,15 +124,13 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
                 val nama by appViewModel.nama.collectAsStateWithLifecycle()
                 val hpl by appViewModel.hpl.collectAsStateWithLifecycle()
                 val arahan by appViewModel.adaArahanSuplemen.collectAsStateWithLifecycle()
-                // Pengguna lama (sebelum ada login) sudah punya nama dan HPL: dipakai sebagai isian awal.
-                // Akun lain di ponsel yang sama mulai dari nama akun Google-nya.
-                val penggunaLama = uidKenalan == null
+                // Isian awal: nama dari akun Google bila belum pernah diisi
                 LayarKenalan(
                     akun = t.akun,
-                    namaAwal = if (penggunaLama && nama.isNotBlank()) nama else namaPanggilanDari(t.akun.namaLengkap),
-                    hplAwal = if (penggunaLama) hpl else null,
+                    namaAwal = nama.ifBlank { namaPanggilanDari(t.akun.namaLengkap) },
+                    hplAwal = hpl,
                     arahanAwal = arahan,
-                    onSelesai = { n, h, a -> appViewModel.selesaikanKenalan(t.akun.uid, n, h, a) },
+                    onSelesai = { n, h, a -> appViewModel.selesaikanKenalan(n, h, a) },
                     onGantiAkun = appViewModel::keluar
                 )
             }

@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.maternatrack.app.ui.components.ilustrasi
 import com.maternatrack.app.R
 import com.maternatrack.app.ui.PenyediaViewModel
 import com.maternatrack.app.ui.theme.MtColor
@@ -156,7 +157,7 @@ fun LayarMasuk(viewModel: MasukViewModel = viewModel(factory = PenyediaViewModel
 private fun JudulSambutan(modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.art_logo), contentDescription = null, modifier = Modifier.size(36.dp))
+            Image(ilustrasi(R.drawable.art_logo), contentDescription = null, modifier = Modifier.size(36.dp))
             Spacer(Modifier.width(10.dp))
             Text("MaternaTrack", style = judul(32), color = MtColor.Ink)
         }
@@ -258,7 +259,7 @@ private fun IlustrasiSambutan(modifier: Modifier = Modifier) {
                 .background(MtColor.PinkSoft, CircleShape)
         )
         Image(
-            painterResource(R.drawable.art_maskot),
+            ilustrasi(R.drawable.art_maskot),
             contentDescription = "Ilustrasi Bunda membawa semangkuk buah",
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -277,7 +278,7 @@ private fun IlustrasiSambutan(modifier: Modifier = Modifier) {
                 label = "naikTurun"
             )
             Image(
-                painterResource(m.gambar),
+                ilustrasi(m.gambar),
                 contentDescription = null,
                 modifier = Modifier
                     .offset(x = sisi * m.x, y = sisi * m.y)

@@ -8,14 +8,12 @@ import com.maternatrack.app.model.KelompokMakanan.NABATI
 import com.maternatrack.app.model.KelompokMakanan.POKOK
 import com.maternatrack.app.model.KelompokMakanan.SAYUR
 import com.maternatrack.app.model.KomponenGizi
-import com.maternatrack.app.model.StatusHarian
 import com.maternatrack.app.model.WaktuMakan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 class RekapTest {
 
@@ -163,34 +161,5 @@ class RekapTest {
         assertEquals(2, harian.filter { FilterStatus.SEMUA.cocok(it) }.size)
         assertEquals(listOf(hariIni), harian.filter { FilterStatus.LENGKAP.cocok(it) }.map { it.tanggal })
         assertEquals(listOf(hariIni.minusDays(1)), harian.filter { FilterStatus.BELUM_LENGKAP.cocok(it) }.map { it.tanggal })
-    }
-
-    @Test
-    fun dataSimulasiTigaBulanDanLolosValidasi() {
-        val data = dataSimulasi(hariIni, zona = ZoneOffset.UTC)
-        assertTrue(data.size > 200)
-        assertEquals(hariIni.minusDays(HARI_SIMULASI - 1L), data.minOf { it.tanggal })
-        assertTrue(data.all { it.tanggal <= hariIni })
-        // Setiap baris lolos aturan yang sama dengan input pengguna (termasuk tidak ada waktu makan ganda)
-        for (c in data) {
-            val lainnya = data.filter { it !== c }
-            val hasil = validasiCatatan(c.keFormInput(), lainnya, hariIni, tanggalAsli = c.tanggal)
-            assertTrue("$c", hasil.valid)
-            assertTrue(c.cerita.length <= CERITA_MAKS)
-        }
-    }
-
-    @Test
-    fun dataSimulasiBeragamDanTetap() {
-        val data = dataSimulasi(hariIni, zona = ZoneOffset.UTC)
-        val harian = ringkasHarian(data, adaArahanSuplemen = true)
-        val lengkap = harian.count { it.status == StatusHarian.LENGKAP }
-        // Ada hari lengkap dan ada yang belum, serta beberapa hari tidak dicatat sama sekali
-        assertTrue(lengkap in 1 until harian.size)
-        assertTrue(harian.size < HARI_SIMULASI)
-        // Hari ini baru berisi sarapan
-        assertEquals(listOf(WaktuMakan.SARAPAN), data.filter { it.tanggal == hariIni }.map { it.waktu })
-        // Benih tetap: dua kali dibuat hasilnya sama persis
-        assertEquals(data, dataSimulasi(hariIni, zona = ZoneOffset.UTC))
     }
 }

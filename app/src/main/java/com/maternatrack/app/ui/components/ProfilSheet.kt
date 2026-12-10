@@ -122,7 +122,7 @@ fun ProfilSheet(
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     Image(
-                        painterResource(R.drawable.art_maskot),
+                        ilustrasi(R.drawable.art_maskot),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize()
@@ -148,7 +148,7 @@ fun ProfilSheet(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(painterResource(R.drawable.art_suplemen), null, Modifier.size(56.dp))
+                Image(ilustrasi(R.drawable.art_suplemen), null, Modifier.size(56.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Saya mendapat arahan suplemen dari nakes", style = judul(16), color = MtColor.Ink)

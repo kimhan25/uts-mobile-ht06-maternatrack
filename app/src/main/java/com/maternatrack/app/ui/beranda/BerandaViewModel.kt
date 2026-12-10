@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.maternatrack.app.data.CatatanRepository
 import com.maternatrack.app.data.PengaturanRepository
 import com.maternatrack.app.logic.RekapCatatan
-import com.maternatrack.app.logic.UsiaKehamilan
-import com.maternatrack.app.logic.usiaKehamilan
 import com.maternatrack.app.logic.pesanEdukasi
 import com.maternatrack.app.logic.rekapCatatan
 import com.maternatrack.app.logic.ringkasanHari
@@ -23,10 +21,7 @@ data class BerandaState(
     val ringkasanHariIni: RingkasanHarian,
     val rekap: RekapCatatan,
     val pesanEdukasi: String,
-    val adaArahanSuplemen: Boolean,
-    val nama: String,
-    /** Usia kehamilan dari HPL di Profil; null jika HPL belum diisi. */
-    val usia: UsiaKehamilan?
+    val adaArahanSuplemen: Boolean
 )
 
 class BerandaViewModel(
@@ -34,13 +29,18 @@ class BerandaViewModel(
     pengaturanRepository: PengaturanRepository
 ) : ViewModel() {
 
+    /**
+     * Nama dan usia kehamilan untuk kartu sapaan, dibaca langsung dari pengaturan (tanpa menunggu
+     * database) sehingga sapaan sudah benar sejak frame pertama.
+     */
+    val nama: StateFlow<String> = pengaturanRepository.nama
+    val hpl: StateFlow<LocalDate?> = pengaturanRepository.hpl
+
     /** null selama data pertama dari database belum datang. */
     val state: StateFlow<BerandaState?> = combine(
         catatanRepository.semuaCatatan,
-        pengaturanRepository.adaArahanSuplemen,
-        pengaturanRepository.nama,
-        pengaturanRepository.hpl
-    ) { catatan, ada, nama, hpl ->
+        pengaturanRepository.adaArahanSuplemen
+    ) { catatan, ada ->
         val hariIni = LocalDate.now()
         val ringkasan = ringkasanHari(hariIni, catatan, ada)
         BerandaState(
@@ -48,9 +48,7 @@ class BerandaViewModel(
             ringkasanHariIni = ringkasan,
             rekap = rekapCatatan(catatan, ada, akhir = hariIni),
             pesanEdukasi = pesanEdukasi(ringkasan),
-            adaArahanSuplemen = ada,
-            nama = nama,
-            usia = hpl?.let { usiaKehamilan(it, hariIni) }
+            adaArahanSuplemen = ada
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

@@ -33,10 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.maternatrack.app.ui.components.ilustrasi
 import com.maternatrack.app.R
 import com.maternatrack.app.logic.formatKartu
 import com.maternatrack.app.logic.formatPanjang
@@ -53,7 +54,6 @@ import com.maternatrack.app.ui.components.Suplemen
 import com.maternatrack.app.ui.components.TombolGaris
 import com.maternatrack.app.ui.components.TombolUtama
 import com.maternatrack.app.ui.components.gambar
-import com.maternatrack.app.ui.components.KutipanCerita
 import com.maternatrack.app.ui.components.kartu
 import com.maternatrack.app.ui.components.namaLengkap
 import com.maternatrack.app.ui.components.warna
@@ -151,7 +151,7 @@ private fun KartuJudul(d: DetailState.Ada) {
                 .background(MtColor.Surface, RoundedCornerShape(MtRadius.Md)),
             contentAlignment = Alignment.Center
         ) {
-            Image(painterResource(c.waktu.gambar), null, Modifier.size(56.dp))
+            Image(ilustrasi(c.waktu.gambar), null, Modifier.size(56.dp))
         }
         Spacer(Modifier.width(16.dp))
         Column {
@@ -226,7 +226,8 @@ private fun KartuCerita(cerita: String) {
         if (cerita.isBlank()) {
             Text("Tidak ada cerita untuk catatan ini.", style = isi(13, 600), color = MtColor.InkMuted)
         } else {
-            KutipanCerita(cerita, maksBaris = Int.MAX_VALUE)
+            // Sudah di dalam kartu, jadi cerita tampil sebagai teks biasa tanpa kotak kedua
+            Text(cerita, style = isi(15, 500).copy(lineHeight = 22.sp), color = MtColor.Ink)
         }
     }
 }

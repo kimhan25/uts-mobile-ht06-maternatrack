@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.model.WaktuMakan
 import com.maternatrack.app.ui.theme.MtColor
@@ -130,7 +129,7 @@ private fun KartuWaktu(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(painterResource(waktu.gambar), null, Modifier.size(44.dp))
+            Image(ilustrasi(waktu.gambar), null, Modifier.size(44.dp))
             Spacer(Modifier.height(4.dp))
             Text(
                 waktu.label,

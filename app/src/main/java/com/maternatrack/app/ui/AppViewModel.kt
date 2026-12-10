@@ -24,7 +24,7 @@ class AppViewModel(
 ) : ViewModel() {
 
     val akun: StateFlow<Akun?> = akunRepository.akun
-    val uidKenalan: StateFlow<String?> = pengaturanRepository.uidKenalan
+    val sudahKenalan: StateFlow<Boolean> = pengaturanRepository.sudahKenalan
 
     val adaArahanSuplemen: StateFlow<Boolean> = pengaturanRepository.adaArahanSuplemen
     val nama: StateFlow<String> = pengaturanRepository.nama
@@ -36,8 +36,8 @@ class AppViewModel(
 
     fun ubahHpl(baru: LocalDate?) = pengaturanRepository.ubahHpl(baru)
 
-    fun selesaikanKenalan(uid: String, nama: String, hpl: LocalDate?, adaArahanSuplemen: Boolean) =
-        pengaturanRepository.selesaikanKenalan(uid, nama, hpl, adaArahanSuplemen)
+    fun selesaikanKenalan(nama: String, hpl: LocalDate?, adaArahanSuplemen: Boolean) =
+        pengaturanRepository.selesaikanKenalan(nama, hpl, adaArahanSuplemen)
 
     fun keluar() {
         viewModelScope.launch { akunRepository.keluar() }

@@ -1,5 +1,11 @@
 package com.maternatrack.app.ui.riwayat
 
+import com.maternatrack.app.ui.components.ilustrasi
+import com.maternatrack.app.ui.theme.MtRadius
+import com.maternatrack.app.R
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -62,7 +68,8 @@ fun KartuMingguan(
     bisaMaju: Boolean,
     onMundur: () -> Unit,
     onMaju: () -> Unit,
-    onPilihTanggal: (LocalDate) -> Unit
+    onPilihTanggal: (LocalDate) -> Unit,
+    onCatat: () -> Unit
 ) {
     Column(
         Modifier
@@ -88,20 +95,69 @@ fun KartuMingguan(
             )
         }
         Spasi()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (h in rekap.hari) {
-                Batang(
-                    hari = h,
-                    hariIni = h.tanggal == hariIni,
-                    dipilih = h.tanggal == tanggalDipilih,
-                    onKlik = { onPilihTanggal(h.tanggal) }
-                )
+        // Minggu tanpa catatan: tujuh batang kosong tidak bercerita apa-apa, jadi diganti
+        // ilustrasi dan ajakan dengan tinggi yang sama agar kartu tidak melompat saat berganti minggu
+        val kosong = rekap.hari.all { it.persen == null }
+        Crossfade(kosong, animationSpec = tween(220), label = "grafikMinggu") { tanpaCatatan ->
+            if (tanpaCatatan) {
+                MingguKosong(mingguIni = mundur == 0, onCatat = onCatat)
+            } else {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(TinggiGrafik),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    for (h in rekap.hari) {
+                        Batang(
+                            hari = h,
+                            hariIni = h.tanggal == hariIni,
+                            dipilih = h.tanggal == tanggalDipilih,
+                            onKlik = { onPilihTanggal(h.tanggal) }
+                        )
+                    }
+                }
             }
         }
         val pesan = rekap.pesan
         if (pesan != null) {
             Spasi()
             PesanMingguan(pesan)
+        }
+    }
+}
+
+/** Tinggi area grafik: label persen, batang, dan lingkaran tanggal. */
+private val TinggiGrafik = 162.dp
+
+/** Pengganti grafik untuk minggu tanpa catatan: piring kosong, satu kalimat, dan ajakan mencatat. */
+@Composable
+private fun MingguKosong(mingguIni: Boolean, onCatat: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(TinggiGrafik),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(ilustrasi(R.drawable.art_piring_kosong), contentDescription = null, modifier = Modifier.size(72.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (mingguIni) "Belum ada catatan minggu ini" else "Tidak ada catatan di minggu ini",
+            style = judul(16),
+            color = MtColor.Ink
+        )
+        if (mingguIni) {
+            Text(
+                "Catat makan",
+                style = isi(14, 800),
+                color = MtColor.Primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(MtRadius.Sm))
+                    .clickable(role = Role.Button, onClick = onCatat)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
         }
     }
 }

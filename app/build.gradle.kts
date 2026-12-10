@@ -23,10 +23,6 @@ android {
         versionCode = 2
         versionName = "2.0-uas"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Pemasangan baru langsung berisi data simulasi 90 hari.
-        // Untuk menguji keadaan kosong: ./gradlew installDebug -PisiDataSimulasi=false
-        val isiDataSimulasi = providers.gradleProperty("isiDataSimulasi").getOrElse("true").toBoolean()
-        buildConfigField("boolean", "ISI_DATA_SIMULASI", isiDataSimulasi.toString())
     }
 
     buildTypes {
@@ -45,7 +41,6 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 }
 

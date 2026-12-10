@@ -95,6 +95,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.maternatrack.app.ui.components.ilustrasi
 import com.maternatrack.app.R
 import com.maternatrack.app.data.Akun
 import com.maternatrack.app.data.NAMA_MAKS
@@ -332,7 +333,7 @@ private fun IlustrasiLangkah(gambar: Int, latar: androidx.compose.ui.graphics.Co
                 .size((ukuran * 0.86f).dp)
                 .background(latar, CircleShape)
         )
-        Image(painterResource(gambar), contentDescription = null, modifier = Modifier.size(ukuran.dp))
+        Image(ilustrasi(gambar), contentDescription = null, modifier = Modifier.size(ukuran.dp))
     }
 }
 

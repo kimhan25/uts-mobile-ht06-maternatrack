@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -104,7 +103,7 @@ fun ToastOperasi(
                 Modifier.size(52.dp).background(catatan.waktu.warna.mid, RoundedCornerShape(MtRadius.Md)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(painterResource(catatan.waktu.gambar), null, Modifier.size(40.dp))
+                Image(ilustrasi(catatan.waktu.gambar), null, Modifier.size(40.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

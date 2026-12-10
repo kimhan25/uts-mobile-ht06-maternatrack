@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.maternatrack.app.R
 import com.maternatrack.app.logic.DISCLAIMER
@@ -40,7 +39,7 @@ fun EdukasiCard(pesan: String, onLihatSemua: () -> Unit) {
                 .padding(start = 10.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(painterResource(R.drawable.art_lampu), null, Modifier.size(72.dp))
+            Image(ilustrasi(R.drawable.art_lampu), null, Modifier.size(72.dp))
             Spacer(Modifier.width(8.dp))
             Column {
                 Text("Tahukah Bunda?", style = judul(16), color = MtColor.Ink)

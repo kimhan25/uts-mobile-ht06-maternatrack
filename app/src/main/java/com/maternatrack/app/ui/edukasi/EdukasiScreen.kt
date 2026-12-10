@@ -29,10 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.maternatrack.app.ui.components.ilustrasi
 import com.maternatrack.app.logic.KategoriMateri
 import com.maternatrack.app.logic.Materi
 import com.maternatrack.app.ui.PenyediaViewModel
@@ -105,7 +105,7 @@ private fun KartuUnggulan(materi: Materi, onKlik: () -> Unit, modifier: Modifier
                     .background(lerp(warna.mid, MtColor.Surface, 0.5f))
             )
             Image(
-                painterResource(gambarMateri(materi)),
+                ilustrasi(gambarMateri(materi)),
                 null,
                 Modifier
                     .align(Alignment.CenterEnd)
@@ -158,7 +158,7 @@ private fun KartuMateri(materi: Materi, onKlik: () -> Unit, modifier: Modifier =
                 .background(warnaMateri(materi).mid, RoundedCornerShape(MtRadius.Md)),
             contentAlignment = Alignment.Center
         ) {
-            Image(painterResource(gambarMateri(materi)), null, Modifier.size(60.dp))
+            Image(ilustrasi(gambarMateri(materi)), null, Modifier.size(60.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

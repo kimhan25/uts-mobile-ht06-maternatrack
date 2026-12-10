@@ -41,13 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.maternatrack.app.ui.components.ilustrasi
 import com.maternatrack.app.R
 import com.maternatrack.app.logic.FilterStatus
 import com.maternatrack.app.logic.ModeRiwayat
@@ -123,7 +124,8 @@ fun RiwayatScreen(
                 bisaMaju = s.bisaMaju,
                 onMundur = viewModel::mingguSebelumnya,
                 onMaju = viewModel::mingguBerikutnya,
-                onPilihTanggal = viewModel::pilihTanggal
+                onPilihTanggal = viewModel::pilihTanggal,
+                onCatat = onCatat
             )
         }
         item(key = "kontrol") {
@@ -380,13 +382,13 @@ internal fun PesanMingguan(pesan: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MtColor.LimeMid, RoundedCornerShape(MtRadius.Md))
+            .border(1.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(painterResource(R.drawable.art_sayur), null, Modifier.size(32.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(pesan, style = isi(13, 700), color = MtColor.Ink)
+        Image(ilustrasi(R.drawable.art_sayur), null, Modifier.size(32.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(pesan, style = isi(14, 600).copy(lineHeight = 20.sp), color = MtColor.Ink)
     }
 }
 

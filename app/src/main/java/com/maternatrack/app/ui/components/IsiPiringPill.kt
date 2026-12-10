@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -148,7 +147,7 @@ private fun KerangkaPill(
         }
         // Ilustrasi sedikit menyembul di atas kartu
         Image(
-            painterResource(gambar),
+            ilustrasi(gambar),
             contentDescription = null,
             modifier = Modifier
                 .offset(x = 4.dp, y = (-12).dp)

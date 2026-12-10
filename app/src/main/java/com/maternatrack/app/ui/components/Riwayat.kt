@@ -2,6 +2,7 @@ package com.maternatrack.app.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,14 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.maternatrack.app.logic.formatKartu
 import com.maternatrack.app.model.CatatanMakan
 import com.maternatrack.app.model.KelompokMakanan
@@ -105,7 +105,7 @@ fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(c.waktu.gambar), null, Modifier.size(28.dp))
+            Image(ilustrasi(c.waktu.gambar), null, Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
             Text(c.waktu.label, style = isi(14, 800), color = MtColor.Ink, modifier = Modifier.width(68.dp))
             FlowRow(
@@ -128,30 +128,33 @@ fun BarisCatatan(c: CatatanMakan, onKlik: () -> Unit, bentuk: Shape) {
 }
 
 /**
- * Cerita Bunda dalam kotak kutipan lilac dengan ikon balon pesan, sama di Riwayat dan Detail.
+ * Cerita Bunda dalam kotak putih bergaris tipis dengan ikon balon pesan, sama di Beranda, Riwayat,
+ * dan Detail. Teks memakai ketebalan biasa agar terbaca sebagai tulisan Bunda, bukan judul.
  * Kata yang sedang dicari ([sorot]) ditandai stabilo kuning agar mudah ditemukan.
  */
 @Composable
 fun KutipanCerita(cerita: String, modifier: Modifier = Modifier, maksBaris: Int = 3, sorot: String = "") {
+    val bentuk = RoundedCornerShape(MtRadius.Sm)
     Row(
         modifier
             .fillMaxWidth()
-            .background(MtColor.Tint, RoundedCornerShape(MtRadius.Sm))
+            .background(MtColor.Surface, bentuk)
+            .border(1.dp, MtColor.Line, bentuk)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Top
     ) {
         Icon(
             Icons.Rounded.ChatBubbleOutline,
             null,
-            tint = MtColor.Primary,
+            tint = MtColor.InkMuted,
             modifier = Modifier
-                .padding(top = 1.dp)
-                .size(18.dp)
+                .padding(top = 2.dp)
+                .size(16.dp)
         )
         Spacer(Modifier.width(10.dp))
         Text(
-            tandaiKata("“$cerita”", sorot),
-            style = isi(13, 700).copy(fontStyle = FontStyle.Italic),
+            tandaiKata(cerita, sorot),
+            style = isi(14, 500).copy(lineHeight = 20.sp),
             color = MtColor.Ink,
             maxLines = maksBaris,
             overflow = TextOverflow.Ellipsis
@@ -168,7 +171,7 @@ internal fun tandaiKata(teks: String, kata: String): AnnotatedString {
         var mulai = teks.indexOf(cari, ignoreCase = true)
         while (mulai >= 0) {
             addStyle(
-                SpanStyle(background = MtColor.LemonMid, fontWeight = FontWeight.ExtraBold),
+                SpanStyle(background = MtColor.LemonMid, fontWeight = FontWeight.Bold),
                 mulai,
                 mulai + cari.length
             )
@@ -203,7 +206,7 @@ fun KartuCerita(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(c.waktu.gambar), null, Modifier.size(28.dp))
+            Image(ilustrasi(c.waktu.gambar), null, Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
             Text(c.waktu.label, style = isi(14, 800), color = MtColor.Ink, modifier = Modifier.weight(1f))
             Text(formatKartu(c.tanggal, hariIni), style = isi(12, 800), color = MtColor.InkMuted)

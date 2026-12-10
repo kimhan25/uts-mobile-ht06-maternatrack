@@ -1,5 +1,7 @@
 package com.maternatrack.app.ui.beranda
 
+import com.maternatrack.app.logic.usiaKehamilan
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -75,16 +75,20 @@ fun BerandaScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val s = state
+    val nama by viewModel.nama.collectAsStateWithLifecycle()
+    val hpl by viewModel.hpl.collectAsStateWithLifecycle()
+    val hariIni = s?.hariIni ?: remember { LocalDate.now() }
+    val usia = remember(hpl, hariIni) { hpl?.let { usiaKehamilan(it, hariIni) } }
 
     LayarUtama(listState) {
         item(key = "appbar") { AppBar(deskripsi = "Checklist edukatif gizi selama hamil") }
         item(key = "header") {
             HeaderCard(
-                hariIni = s?.hariIni ?: LocalDate.now(),
+                hariIni = hariIni,
                 lengkap = s?.ringkasanHariIni?.status == StatusHarian.LENGKAP,
                 pemicuLompat = pemicuLompat,
-                nama = s?.nama.orEmpty(),
-                usia = s?.usia
+                nama = nama,
+                usia = usia
             )
         }
         // Konten berbasis database baru tampil setelah data pertama datang agar tidak berkedip "0"
@@ -160,13 +164,13 @@ private fun KartuRekap(rekap: RekapCatatan, hariIni: LocalDate, onMateriKomponen
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(MtColor.LimeTint, RoundedCornerShape(MtRadius.Md))
+                    .border(1.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CentangHijau(animasi = false, ukuran = 28.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("Semua komponen tercatat setiap hari. Hebat, Bunda!", style = isi(13, 800), color = MtColor.Ink)
+                Text("Semua komponen tercatat setiap hari. Hebat, Bunda!", style = isi(14, 600), color = MtColor.Ink)
             }
         } else {
             SeringTerlewat(terlewat, onKlik = { onMateriKomponen(terlewat.komponen) })
@@ -251,13 +255,15 @@ private fun SeringTerlewat(terlewat: KomponenTerlewat, onKlik: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .border(1.dp, MtColor.Line, RoundedCornerShape(MtRadius.Md))
             .ketukTekan(RoundedCornerShape(MtRadius.Md), onClickLabel = "Baca materi ${terlewat.komponen.label}", onClick = onKlik)
-            .background(lerp(warna.mid, Color.White, 0.55f))
-            .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Bubble(terlewat.komponen.gambar, warna.mid, ukuran = 36.dp)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Paling sering terlewat", style = isi(12, 800), color = warna.deep)
+            Text("Paling sering terlewat", style = isi(12, 700), color = MtColor.InkMuted)
             Text(
                 "${terlewat.komponen.label}, ${terlewat.jumlahHari} dari ${terlewat.dariHari} hari",
                 style = judul(15),

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maternatrack.app.model.WaktuMakan
 import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -112,7 +113,7 @@ class MaternalNutritionDaoTest {
 
     @Test
     fun repositoryMengurutkanWaktuMakanDanMemetakanPorsi() = runTest {
-        val repo = CatatanRepository(dao)
+        val repo = CatatanRepository(MutableStateFlow(dao))
         dao.insert(record(waktu = WaktuMakan.MALAM))
         dao.insert(record(waktu = WaktuMakan.SARAPAN, pokok = 2))
         val catatan = repo.catatanPadaTanggal(hariIni)

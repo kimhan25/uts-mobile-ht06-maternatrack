@@ -26,10 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.maternatrack.app.ui.components.ilustrasi
 import com.maternatrack.app.R
 import com.maternatrack.app.logic.BagianMateri
 import com.maternatrack.app.logic.DISCLAIMER
@@ -89,7 +89,7 @@ fun MateriScreen(id: String, onKembali: () -> Unit) {
                     .background(warna.mid, RoundedCornerShape(MtRadius.Lg)),
                 contentAlignment = Alignment.Center
             ) {
-                Image(painterResource(gambarMateri(materi)), null, Modifier.size(140.dp))
+                Image(ilustrasi(gambarMateri(materi)), null, Modifier.size(140.dp))
             }
             Column {
                 Text(materi.kategori.label, style = isi(13, 800), color = warna.deep)

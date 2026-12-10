@@ -1,7 +1,10 @@
 package com.maternatrack.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,7 +58,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.maternatrack.app.data.Akun
 import com.maternatrack.app.logic.materiUntuk
+import com.maternatrack.app.logic.namaPanggilanDari
 import com.maternatrack.app.ui.beranda.BerandaScreen
 import com.maternatrack.app.ui.components.FloatingNavBar
 import com.maternatrack.app.ui.components.PesanOperasi
@@ -68,6 +73,8 @@ import com.maternatrack.app.ui.edukasi.EdukasiScreen
 import com.maternatrack.app.ui.edukasi.MateriScreen
 import com.maternatrack.app.ui.form.FormScreen
 import com.maternatrack.app.ui.form.HasilSimpan
+import com.maternatrack.app.ui.kenalan.LayarKenalan
+import com.maternatrack.app.ui.masuk.LayarMasuk
 import com.maternatrack.app.ui.navigasi.Rute
 import com.maternatrack.app.ui.riwayat.RiwayatScreen
 import com.maternatrack.app.ui.theme.MtColor
@@ -77,14 +84,71 @@ import kotlinx.coroutines.launch
 
 private const val DURASI_TRANSISI = 260
 
+/** Tahap yang tampil: layar Masuk, perkenalan untuk akun yang baru pertama masuk, atau aplikasi. */
+private sealed interface Tahap {
+    data object Masuk : Tahap
+    data class Kenalan(val akun: Akun) : Tahap
+    data object Aplikasi : Tahap
+}
+
 /**
- * Kerangka aplikasi: NavHost (Utama, Materi, Form, Detail). Tujuan Utama berisi pager tiga layar
+ * Gerbang aplikasi: tanpa akun tampil layar Masuk (login Google); akun yang belum pernah
+ * berkenalan di ponsel ini diajak mengisi nama, usia kandungan, dan arahan suplemen; setelah itu
+ * aplikasi utama. Perpindahan tahap memudar lembut, bukan berganti mendadak.
+ */
+@Composable
+fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaViewModel.Factory)) {
+    val akun by appViewModel.akun.collectAsStateWithLifecycle()
+    val uidKenalan by appViewModel.uidKenalan.collectAsStateWithLifecycle()
+    val tahap = akun.let {
+        when {
+            it == null -> Tahap.Masuk
+            it.uid != uidKenalan -> Tahap.Kenalan(it)
+            else -> Tahap.Aplikasi
+        }
+    }
+
+    AnimatedContent(
+        targetState = tahap,
+        contentKey = { it::class },
+        transitionSpec = {
+            (fadeIn(tween(420, delayMillis = 80)) + scaleIn(tween(420, delayMillis = 80), initialScale = 0.97f))
+                .togetherWith(fadeOut(tween(200)))
+        },
+        label = "tahapAplikasi",
+        modifier = Modifier.background(MtColor.Bg)
+    ) { t ->
+        when (t) {
+            Tahap.Masuk -> LayarMasuk()
+            is Tahap.Kenalan -> {
+                val nama by appViewModel.nama.collectAsStateWithLifecycle()
+                val hpl by appViewModel.hpl.collectAsStateWithLifecycle()
+                val arahan by appViewModel.adaArahanSuplemen.collectAsStateWithLifecycle()
+                // Pengguna lama (sebelum ada login) sudah punya nama dan HPL: dipakai sebagai isian awal.
+                // Akun lain di ponsel yang sama mulai dari nama akun Google-nya.
+                val penggunaLama = uidKenalan == null
+                LayarKenalan(
+                    akun = t.akun,
+                    namaAwal = if (penggunaLama && nama.isNotBlank()) nama else namaPanggilanDari(t.akun.namaLengkap),
+                    hplAwal = if (penggunaLama) hpl else null,
+                    arahanAwal = arahan,
+                    onSelesai = { n, h, a -> appViewModel.selesaikanKenalan(t.akun.uid, n, h, a) },
+                    onGantiAkun = appViewModel::keluar
+                )
+            }
+            Tahap.Aplikasi -> AplikasiUtama(appViewModel)
+        }
+    }
+}
+
+/**
+ * Aplikasi utama setelah masuk: NavHost (Utama, Materi, Form, Detail). Tujuan Utama berisi pager tiga layar
  * (Beranda, Riwayat, Edukasi) yang bisa digeser ke samping. Di atasnya: navbar mengambang yang
  * mengikuti pager, toast hasil operasi, pop-up hari lengkap, dan lembar Profil.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaViewModel.Factory)) {
+fun AplikasiUtama(appViewModel: AppViewModel = viewModel(factory = PenyediaViewModel.Factory)) {
     val nav = rememberNavController()
     val entri by nav.currentBackStackEntryAsState()
     val tujuan = entri?.destination
@@ -96,6 +160,7 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
     val adaArahanSuplemen by appViewModel.adaArahanSuplemen.collectAsStateWithLifecycle()
     val nama by appViewModel.nama.collectAsStateWithLifecycle()
     val hpl by appViewModel.hpl.collectAsStateWithLifecycle()
+    val akun by appViewModel.akun.collectAsStateWithLifecycle()
 
     // Toast hasil operasi; pesan hapus tampil lebih lama agar sempat diurungkan
     var pesan by remember { mutableStateOf<PesanOperasi?>(null) }
@@ -312,6 +377,11 @@ fun MaternaTrackApp(appViewModel: AppViewModel = viewModel(factory = PenyediaVie
             onUbahNama = appViewModel::ubahNama,
             hpl = hpl,
             onUbahHpl = appViewModel::ubahHpl,
+            email = akun?.email,
+            onKeluar = {
+                profilTerbuka = false
+                appViewModel.keluar()
+            },
             onTutup = { profilTerbuka = false }
         )
     }

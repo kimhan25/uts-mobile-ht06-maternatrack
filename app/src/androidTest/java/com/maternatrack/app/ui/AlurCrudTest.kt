@@ -6,7 +6,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,8 +15,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.maternatrack.app.MainActivity
 import com.maternatrack.app.MaternaTrackApplication
+import com.maternatrack.app.ui.theme.MaternaTrackTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -26,14 +26,15 @@ import org.junit.runner.RunWith
 /**
  * Alur utama dari ujung ke ujung: tambah (dengan validasi), lihat daftar, buka detail,
  * ubah, batal hapus, lalu hapus. Database dikosongkan dan pengaturan dikembalikan ke default
- * sebelum test dimulai.
+ * sebelum test dimulai. Yang diuji adalah aplikasi setelah masuk ([AplikasiUtama]), sehingga
+ * test tidak bergantung pada akun Google di perangkat uji.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class AlurCrudTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createComposeRule()
 
     @Before
     fun kosongkanDatabase() {
@@ -47,6 +48,7 @@ class AlurCrudTest {
 
     @Test
     fun tambahUbahHapus() {
+        compose.setContent { MaternaTrackTheme { AplikasiUtama() } }
         // Dashboard memuat data dari database
         tunggu("Rekap 7 Hari")
         compose.onNodeWithText("Catat Makan").performClick()

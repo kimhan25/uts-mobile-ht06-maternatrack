@@ -10,6 +10,7 @@ import com.maternatrack.app.ui.beranda.BerandaViewModel
 import com.maternatrack.app.ui.detail.DetailViewModel
 import com.maternatrack.app.ui.edukasi.EdukasiViewModel
 import com.maternatrack.app.ui.form.FormViewModel
+import com.maternatrack.app.ui.masuk.MasukViewModel
 import com.maternatrack.app.ui.riwayat.RiwayatViewModel
 
 /**
@@ -20,7 +21,10 @@ object PenyediaViewModel {
     val Factory = viewModelFactory {
         initializer {
             val c = aplikasi().container
-            AppViewModel(c.catatanRepository, c.pengaturanRepository)
+            AppViewModel(c.catatanRepository, c.pengaturanRepository, c.akunRepository)
+        }
+        initializer {
+            MasukViewModel(aplikasi().container.akunRepository)
         }
         initializer {
             val c = aplikasi().container

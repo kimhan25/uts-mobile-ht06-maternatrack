@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "574032301103",
+    "project_id": "maternatrack-7dc07",
+    "storage_bucket": "maternatrack-7dc07.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:574032301103:android:df62233a111fa58efe8ada",
+        "android_client_info": {
+          "package_name": "com.maternatrack.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "574032301103-u8ka8h1efv1f29jrtscjed4u1j0ju2gp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.maternatrack.app",
+            "certificate_hash": "b97560016f2732b96f7e664bed9e24a266f841b1"
+          }
+        },
+        {
+          "client_id": "574032301103-k3u83e3vn693te1k4r5he5m2kir3i0cq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHS6e3kE5Zkxp_0NWcy3Mz_BUH2jGcbZw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "574032301103-k3u83e3vn693te1k4r5he5m2kir3i0cq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

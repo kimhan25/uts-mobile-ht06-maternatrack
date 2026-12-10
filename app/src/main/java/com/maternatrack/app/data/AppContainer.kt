@@ -4,7 +4,7 @@ import android.content.Context
 import com.maternatrack.app.BuildConfig
 
 /**
- * Tempat membuat objek yang dipakai bersama satu kali saja (database dan repository).
+ * Tempat membuat objek yang dipakai bersama satu kali saja (database, repository, dan akun).
  * Dibuat oleh [com.maternatrack.app.MaternaTrackApplication] lalu dipakai ViewModel.
  */
 class AppContainer(context: Context) {
@@ -12,4 +12,5 @@ class AppContainer(context: Context) {
 
     val catatanRepository = CatatanRepository(database.maternalNutritionDao())
     val pengaturanRepository = PengaturanRepository(context)
+    val akunRepository = AkunRepository(context)
 }

@@ -54,6 +54,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.Color
@@ -73,7 +76,7 @@ import java.time.LocalDate
 
 /**
  * Lembar Profil Bunda: sapaan, usia kehamilan dari HPL, nama panggilan, arahan suplemen,
- * dan info aplikasi. Semua perubahan langsung tersimpan.
+ * info aplikasi, serta akun Google yang dipakai dan tombol keluar. Semua perubahan langsung tersimpan.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,11 +87,14 @@ fun ProfilSheet(
     onUbahNama: (String) -> Unit,
     hpl: LocalDate?,
     onUbahHpl: (LocalDate) -> Unit,
+    email: String?,
+    onKeluar: () -> Unit,
     onTutup: () -> Unit
 ) {
     val hariIni = LocalDate.now()
     val usia = hpl?.let { usiaKehamilan(it, hariIni) }
     var kalenderTerbuka by rememberSaveable { mutableStateOf(false) }
+    var konfirmasiKeluar by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onTutup,
@@ -180,8 +186,23 @@ fun ProfilSheet(
                 )
             }
 
+            KartuAkun(email, onKeluar = { konfirmasiKeluar = true })
+
             TombolUtama("Selesai", onTutup)
         }
+    }
+
+    if (konfirmasiKeluar) {
+        DialogKonfirmasi(
+            judulDialog = "Keluar dari akun?",
+            pesan = "Catatan makan tetap tersimpan di ponsel ini dan muncul lagi saat Bunda masuk kembali.",
+            teksKonfirmasi = "Keluar",
+            onKonfirmasi = {
+                konfirmasiKeluar = false
+                onKeluar()
+            },
+            onBatal = { konfirmasiKeluar = false }
+        )
     }
 
     if (kalenderTerbuka) {
@@ -257,6 +278,33 @@ private fun KartuDataBunda(
                 }
             }
         }
+    }
+}
+
+/** Akun Google yang sedang dipakai (logo G + email) dengan tombol keluar di kanan. */
+@Composable
+private fun KartuAkun(email: String?, onKeluar: () -> Unit) {
+    Row(
+        Modifier
+            .kartu()
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(painterResource(R.drawable.ic_google), contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Masuk dengan Google", style = isi(12, 700), color = MtColor.InkMuted)
+            Text(email ?: "Akun Google", style = judul(15), color = MtColor.Ink, maxLines = 1)
+        }
+        Text(
+            "Keluar",
+            style = isi(14, 800),
+            color = MtColor.Error,
+            modifier = Modifier
+                .clip(RoundedCornerShape(MtRadius.Sm))
+                .clickable(role = Role.Button, onClick = onKeluar)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+        )
     }
 }
 

@@ -6,6 +6,8 @@ plugins {
     // KSP membangkitkan kode Room (implementasi DAO dan database) saat kompilasi
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    // Membaca app/google-services.json (proyek Firebase) untuk login Google
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -68,6 +70,13 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // Login Google: Credential Manager mengambil token akun Google, Firebase Auth memverifikasinya
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

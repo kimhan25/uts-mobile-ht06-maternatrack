@@ -69,25 +69,29 @@ Rincian per versi ada di [CHANGELOG.md](CHANGELOG.md), evaluasi lengkap di [`doc
 
 | No | Layar | Rute Navigation Compose | Isi |
 |---|---|---|---|
+| — | Masuk | Gerbang sebelum NavHost | Ilustrasi, nama aplikasi, tombol "Masuk dengan Google" (Firebase Authentication) |
+| — | Perkenalan | Gerbang sebelum NavHost | Tiga langkah setelah login pertama: nama panggilan, usia kandungan (menjadi HPL), arahan suplemen |
 | 1 | Dashboard | `Rute.Utama`, tab 1 | Sapaan, Piring hari ini, tombol Catat Makan, Rekap 7 Hari, kartu edukasi |
 | 2 | Riwayat (daftar) | `Rute.Utama`, tab 2 | Grafik mingguan, chip filter, kalender, urutan, seluruh catatan per bulan, mode Cerita |
 | 3 | Form tambah/ubah | `Rute.Form(id)` | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita, validasi |
 | 4 | Detail | `Rute.Detail(id)` | Seluruh isi satu catatan, kelengkapan hari itu, Ubah dan Hapus |
 | 5 | Edukasi | `Rute.Utama`, tab 3 | Materi unggulan, filter kategori, daftar 7 materi |
 | 6 | Materi | `Rute.Materi(id)` | Isi satu materi dan batas keselamatan |
-| — | Profil Bunda | Lembar bawah | Nama panggilan, HPL opsional, arahan suplemen, info aplikasi |
+| — | Profil Bunda | Lembar bawah | Nama panggilan, HPL opsional, arahan suplemen, info aplikasi, akun Google dan Keluar |
 | — | Kalender, dialog hapus, buang perubahan | Dialog | Pilih tanggal, konfirmasi hapus, konfirmasi batal |
 
 Rincian isi tiap layar:
 
 | Layar | Isi |
 |---|---|
+| **Masuk** | Tampil bila belum ada akun yang masuk. Ilustrasi Bunda dengan empat kelompok makanan yang melayang pelan, nama aplikasi, dan tombol "Masuk dengan Google". Pemilih akun Google ditampilkan Credential Manager; ID token-nya ditukar menjadi sesi Firebase Authentication. Sesi tersimpan, jadi cukup masuk sekali. Selama menunggu tombol menampilkan indikator berputar; bila gagal (tanpa internet, belum ada akun Google) muncul pesan di bawah tombol, bila pemilih akun ditutup tidak ada pesan |
+| **Perkenalan** | Tampil sekali untuk tiap akun yang baru pertama masuk di ponsel itu. Langkah 1: nama panggilan (terisi kata pertama nama akun Google, maks. 12 huruf) dan email akun dengan tautan "Ganti akun". Langkah 2: usia kandungan dalam minggu (tombol −/+ atau ketuk/geser bilah 40 minggu bertanda trimester); HPL hasil hitungan tampil di bawahnya dan bisa diganti tanggal pasti lewat kalender; "Nanti saja" melewati HPL. Langkah 3: arahan suplemen dari bidan/dokter (Ya/Tidak). Jawaban disimpan saat "Mulai mencatat" diketuk, lalu Beranda langsung menyapa dengan nama dan usia kehamilan. Tombol back kembali ke langkah sebelumnya |
 | **Dashboard** | Nama dan deskripsi aplikasi, sapaan dengan nama panggilan (jika HPL diisi: usia kehamilan, bilah 40 minggu, dan sisa hari menuju HPL), Piring hari ini (cincin persen + 6 kelompok, lalu setiap waktu makan yang sudah dicatat hari ini; ketuk untuk Detail), tombol "Catat Makan" (form otomatis memilih waktu makan berikutnya, tetapi tanggal dan waktu makan tetap bisa diganti), **Rekap 7 Hari** dari database: persentase checklist (cincin), jumlah komponen tercatat, grid komponen × tanggal, komponen yang paling sering belum dicatat (ketuk untuk membaca materinya), dan tautan "Lihat N catatan" ke Riwayat |
 | **Riwayat** (daftar) | Grafik batang kelengkapan per minggu (panah untuk minggu lain) dan pesan mingguan. Di bawahnya **seluruh catatan** dalam dua mode yang dipilih lewat satu baris chip Semua, Lengkap, Belum lengkap, Cerita: **Per hari** (kartu hari; tiap waktu makan tampil dengan ilustrasi isi piringnya, angka kecil bila porsi lebih dari 1, dan cerita dalam kotak kutipan) dengan **filter status** Semua, Lengkap, Belum lengkap; dan **Cerita** (jurnal semua cerita Bunda) dengan **pencarian** yang menandai kata yang dicari. Keduanya dikelompokkan per bulan; judul bulan menempel saat digulir, menampilkan jumlahnya, dan bisa diketuk untuk membuka/menutup isinya (bawaan: hanya bulan pertama terbuka). **Urutan** Terbaru/Terlama. **Filter tanggal**: tombol kalender (titik pada tanggal bercatatan) atau ketuk batang grafik; tanggal terpilih tampil sebagai penanda yang bisa dihapus. Ketuk catatan untuk Detail. Empty state |
 | **Form tambah/ubah** | Tanggal, waktu makan, isi piring + porsi, suplemen, cerita. Validasi dengan pesan di bawah field. Mode ubah memuat data lama. Batal meminta konfirmasi jika ada perubahan |
 | **Detail** | Seluruh informasi satu catatan, kelengkapan hari itu, waktu dicatat/diubah, tombol Ubah dan Hapus (dialog konfirmasi) |
 | **Edukasi** | Materi unggulan yang menyesuaikan komponen paling sering terlewat, filter kategori (baris chip yang sama dengan Riwayat), 7 materi singkat |
-| Profil Bunda | Avatar ilustrasi Bunda, nama panggilan (dipakai di sapaan Beranda), HPL opsional (jika diisi muncul usia kehamilan dan bilah trimester di Profil, serta usia kehamilan dan sisa hari menuju HPL di sapaan Beranda), arahan suplemen dari nakes, informasi aplikasi; semua tersimpan |
+| Profil Bunda | Avatar ilustrasi Bunda, nama panggilan (dipakai di sapaan Beranda), HPL opsional (jika diisi muncul usia kehamilan dan bilah trimester di Profil, serta usia kehamilan dan sisa hari menuju HPL di sapaan Beranda), arahan suplemen dari nakes, informasi aplikasi, email akun Google yang dipakai dan tombol Keluar (dengan konfirmasi; catatan tetap tersimpan di ponsel); semua tersimpan |
 | Umpan balik | Toast "Sarapan tercatat" / "Makan siang diperbarui" / "Makan siang dihapus" + Urungkan, pop-up "Hebat, Bunda!" saat hari ini lengkap |
 | Navigasi tab | Beranda, Riwayat, dan Edukasi bisa digeser ke samping (pager) atau dipilih di navbar. Kapsul penanda tab mengikuti jari saat digeser; ikon profil (ukuran sama dengan ikon tab) membuka Profil Bunda. Navbar bersembunyi saat menggulir ke bawah dan muncul lagi di puncak atau akhir daftar |
 | Sentuhan | Semua kartu dan baris yang bisa diketuk memberi riak dan sedikit mengecil saat ditekan |
@@ -172,7 +176,9 @@ Daftar dan ringkasan memakai `Flow` dari Room sehingga langsung diperbarui setel
 
 ## Teknologi dan arsitektur
 
-Kotlin, Jetpack Compose (BOM 2026.02.01), Material 3, Navigation Compose 2.10 (rute type-safe), Room 2.8 (KSP), Lifecycle ViewModel 2.11, AGP 9.4.1, Gradle 9.6.0, minSdk 26, targetSdk 37.
+Kotlin, Jetpack Compose (BOM 2026.02.01), Material 3, Navigation Compose 2.10 (rute type-safe), Room 2.8 (KSP), Lifecycle ViewModel 2.11, Firebase Authentication (BoM 34.8.0) + Credential Manager 1.6 untuk login Google, AGP 9.4.1, Gradle 9.6.0, minSdk 26, targetSdk 37.
+
+Login: `AkunRepository` meminta ID token akun Google lewat Credential Manager (`GetSignInWithGoogleOption`), menukarnya menjadi sesi Firebase (`GoogleAuthProvider` + `signInWithCredential`), dan menyediakan `akun` sebagai `StateFlow`. `MaternaTrackApp` memilih tahap yang tampil: Masuk (belum ada akun), Perkenalan (akun belum pernah berkenalan di ponsel ini, dicatat di `PengaturanRepository`), atau aplikasi utama. Catatan makan tetap di Room lokal.
 
 ```
 UI (Compose) ──► ViewModel ──► Repository ──► DAO ──► Room (maternatrack.db)
@@ -183,10 +189,12 @@ UI (Compose) ──► ViewModel ──► Repository ──► DAO ──► Ro
 app/src/main/java/com/maternatrack/app/
   MaternaTrackApplication.kt   membuat AppContainer (database + repository) sekali
   MainActivity.kt              memanggil MaternaTrackApp
-  data/                        Entity, DAO, Database, Converters, Repository, pengaturan
+  data/                        Entity, DAO, Database, Converters, Repository, pengaturan, akun (Firebase Auth)
   model/Model.kt               enum dan data class domain
-  logic/                       Ringkasan, Rekap, SusunRiwayat, Validasi, Kehamilan, Edukasi, MateriEdukasi, Tanggal, DataSimulasi
-  ui/MaternaTrackApp.kt        NavHost dengan pager tiga tab, navbar, toast, pop-up, lembar Profil
+  logic/                       Ringkasan, Rekap, SusunRiwayat, Validasi, Kehamilan, Kenalan, Edukasi, MateriEdukasi, Tanggal, DataSimulasi
+  ui/MaternaTrackApp.kt        gerbang Masuk/Perkenalan, lalu NavHost dengan pager tiga tab, navbar, toast, pop-up, lembar Profil
+  ui/masuk/                    layar Masuk (login Google) + MasukViewModel
+  ui/kenalan/                  perkenalan tiga langkah setelah login pertama
   ui/navigasi/Rute.kt          rute Navigation Compose
   ui/beranda|riwayat|form|detail|edukasi/   layar + ViewModel masing-masing
   ui/components/               komponen Compose bersama
@@ -198,15 +206,15 @@ app/src/androidTest/           instrumented test Room dan alur UI
 
 ## Cara menjalankan
 
-1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai.
-2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas.
+1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai. Berkas `app/google-services.json` (proyek Firebase dengan login Google aktif) harus ada; tanpanya build gagal.
+2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas yang memiliki Google Play Services dan akun Google. Login memerlukan internet; setelah masuk, aplikasi bisa dipakai tanpa internet.
 3. Pemasangan baru sudah berisi data simulasi 90 hari, jadi Dashboard, Riwayat, dan kalender langsung bisa dicoba. Jika aplikasi versi lama pernah terpasang, hapus dulu agar database dibuat ulang.
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk,
                                        # diganti nama menjadi UAS_PemrogramanBergerak_HT06_MaternaTrack.apk
-./gradlew testDebugUnitTest            # 66 unit test
-./gradlew connectedDebugAndroidTest    # 11 instrumented test (mengosongkan database aplikasi di perangkat)
+./gradlew testDebugUnitTest            # 69 unit test
+./gradlew connectedDebugAndroidTest    # 13 instrumented test (mengosongkan database aplikasi di perangkat)
 ./gradlew installDebug                 # pasang build debug (berisi data simulasi)
 ./gradlew installDebug -PisiDataSimulasi=false   # pasang tanpa data simulasi (database kosong)
 ```
@@ -242,8 +250,8 @@ Semua screenshot ada di [`docs/uas/screenshots/`](docs/uas/screenshots).
 |---|---|---|
 | Skenario minimum UAS | 16 | Semua lulus |
 | Skenario tambahan | 20 | Semua lulus |
-| Unit test JVM (`./gradlew testDebugUnitTest`) | 66 | Semua lulus |
-| Instrumented test (`./gradlew connectedDebugAndroidTest`): DAO Room, seed, alur CRUD | 11 | Semua lulus |
+| Unit test JVM (`./gradlew testDebugUnitTest`) | 69 | Semua lulus |
+| Instrumented test (`./gradlew connectedDebugAndroidTest`): DAO Room, seed, alur CRUD, perkenalan | 13 | Semua lulus |
 | Defect yang ditemukan selama pengujian | 47 | Semua diperbaiki |
 
 | No | Skenario minimum | Status |
@@ -281,7 +289,7 @@ Rincian di [CONTRIBUTIONS.md](CONTRIBUTIONS.md); penggunaan AI di [AI_USAGE.md](
 - Edukatif saja: tidak menghitung energi klinis, dosis suplemen, atau diagnosis.
 - Pengaturan arahan suplemen berlaku untuk semua hari, termasuk hari sebelumnya.
 - Catatan baru hanya untuk 7 hari terakhir (catatan lama tetap bisa diubah isinya); porsi dibatasi 1–5.
-- Data hanya tersimpan di satu perangkat: belum ada akun, sinkronisasi, atau cadangan.
+- Login Google hanya menandai pemilik aplikasi; catatan masih tersimpan di satu perangkat (belum ada sinkronisasi atau cadangan ke cloud), dan akun lain yang masuk di ponsel yang sama melihat catatan yang sama.
 - Belum ada pengingat waktu makan dan rekap bulanan.
 
 ## Dokumen lain

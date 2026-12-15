@@ -18,3 +18,13 @@ captures/
 # APK hasil build (diunggah terpisah)
 *.apk
 *.aab
+
+# Kredensial rahasia (jangan pernah di-commit). app/google-services.json sengaja tetap di-commit:
+# isinya pengenal proyek Firebase, dan API key-nya harus dibatasi di Google Cloud Console
+.env
+.env.*
+*.jks
+*.keystore
+keystore.properties
+*service-account*.json
+*firebase-adminsdk*.json

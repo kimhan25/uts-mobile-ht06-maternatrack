@@ -206,9 +206,10 @@ app/src/androidTest/           instrumented test Room dan alur UI
 
 ## Cara menjalankan
 
-1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai. Berkas `app/google-services.json` (proyek Firebase dengan login Google aktif) harus ada; tanpanya build gagal.
-2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas yang memiliki Google Play Services dan akun Google. Login memerlukan internet; setelah masuk, aplikasi bisa dipakai tanpa internet.
-3. Akun yang baru masuk mulai dari catatan kosong. Setelah perkenalan selesai, catat makan pertama lewat tombol Catat Makan di Dashboard.
+1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai. Konfigurasi Firebase (`app/google-services.json`) sudah disertakan, jadi proyek bisa langsung di-build.
+2. Untuk mencoba login Google, pasang APK dari halaman [Releases](https://github.com/kimhan25/uts-mobile-ht06-maternatrack/releases). Login hanya menerima aplikasi yang ditandatangani dengan kunci yang SHA-1-nya terdaftar di Firebase, sehingga build dari komputer lain perlu mendaftarkan SHA-1 kunci debug-nya lebih dulu.
+3. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas yang memiliki Google Play Services dan akun Google. Login memerlukan internet; setelah masuk, aplikasi bisa dipakai tanpa internet.
+4. Akun yang baru masuk mulai dari catatan kosong. Setelah perkenalan selesai, catat makan pertama lewat tombol Catat Makan di Dashboard.
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk,

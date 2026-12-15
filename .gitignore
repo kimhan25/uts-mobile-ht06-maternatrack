@@ -18,3 +18,13 @@ captures/
 # APK hasil build (diunggah terpisah)
 *.apk
 *.aab
+
+# Konfigurasi dan kredensial (jangan pernah di-commit; pakai app/google-services.example.json sebagai contoh)
+google-services.json
+.env
+.env.*
+*.jks
+*.keystore
+keystore.properties
+*service-account*.json
+*firebase-adminsdk*.json

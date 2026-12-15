@@ -206,9 +206,10 @@ app/src/androidTest/           instrumented test Room dan alur UI
 
 ## Cara menjalankan
 
-1. Buka folder proyek di Android Studio, tunggu Gradle sync selesai. Berkas `app/google-services.json` (proyek Firebase dengan login Google aktif) harus ada; tanpanya build gagal.
-2. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas yang memiliki Google Play Services dan akun Google. Login memerlukan internet; setelah masuk, aplikasi bisa dipakai tanpa internet.
-3. Akun yang baru masuk mulai dari catatan kosong. Setelah perkenalan selesai, catat makan pertama lewat tombol Catat Makan di Dashboard.
+1. Siapkan `app/google-services.json`. Berkas ini tidak disimpan di Git karena berisi API key, dan tanpanya build gagal. Unduh dari Firebase Console (Project settings > Your apps) pada proyek dengan login Google aktif dan SHA-1 kunci debug terdaftar, atau minta ke anggota tim lewat jalur pribadi. Untuk sekadar build dan unit test, salin contohnya: `cp app/google-services.example.json app/google-services.json` (login Google tidak akan berfungsi).
+2. Buka folder proyek di Android Studio dan tunggu Gradle sync selesai.
+3. Jalankan konfigurasi `app` di emulator atau HP Android 8.0 (API 26) ke atas yang memiliki Google Play Services dan akun Google. Login memerlukan internet; setelah masuk, aplikasi bisa dipakai tanpa internet.
+4. Akun yang baru masuk mulai dari catatan kosong. Setelah perkenalan selesai, catat makan pertama lewat tombol Catat Makan di Dashboard.
 
 ```bash
 ./gradlew assembleRelease              # APK pengumpulan (R8) di app/build/outputs/apk/release/app-release.apk,
